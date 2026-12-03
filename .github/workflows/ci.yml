@@ -11,18 +11,19 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned to the release the edge box runs, so hosts/ is linted where it executes.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # 20.6.0 is the floor the packages declare in "engines". Testing it is what stops that
-        # claim from quietly becoming false; 22.x is what people actually run.
-        node: ['20.x', '22.x']
+        # 24.x is the floor the packages declare in "engines". Testing it is what stops that
+        # claim from quietly becoming false; 26.x (Active LTS) is what the edge box runs.
+        node: ['24.x', '26.x']
     name: node ${{ matrix.node }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
 

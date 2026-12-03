@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Keep what you find, like and collect — portable, survivable, pipeable into your own stack.",
   "license": "MPL-2.0",
-  "engines": { "node": ">=20.6.0" },
+  "engines": { "node": ">=24.0.0" },
   "workspaces": [
     "packages/core",
     "packages/connectors",

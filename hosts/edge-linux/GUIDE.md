@@ -177,6 +177,29 @@ https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-c
 A sweep that fails after an upgrade is a useful signal: a new major version changing rendered
 markup is exactly what connector maintainers need to hear about.
 
+### Upgrading Node
+
+Node is pinned by `NODE_VERSION` at the top of `bootstrap.sh` (26.x, the Active LTS line,
+supported to 2029-04-30). When the pin moves, or a Node security release appears at
+<https://nodejs.org/en/blog/vulnerability>, re-run bootstrap; it is idempotent and only the Node
+step does anything new:
+
+```bash
+git pull                                              # picks up a bumped pin, or:
+sudo NODE_VERSION=26.x.y ./hosts/edge-linux/bootstrap.sh
+sudo ./hosts/edge-linux/doctor.sh                     # WARNs if node is behind the pin
+```
+
+The sweep is a oneshot per timer tick, so the next tick runs the new Node; nothing needs a
+restart. The previous version stays in `/opt/node-<old>`. To roll back:
+
+```bash
+sudo ln -sfn /opt/node-<old> /opt/node
+```
+
+Bootstrap never downgrades: if the box already runs a Node newer than the pin, it says so and
+leaves it.
+
 ## 7. When something is wrong
 
 Every check in `doctor.sh` exists because the thing it checks fails **silently** — the box's whole
