@@ -359,6 +359,31 @@ export async function upsertItems(incoming, opts = {}) {
 }
 
 /**
+ * Apply a membership sweep: set `membership` to `unlisted` on the given ids, and nothing else.
+ *
+ * Only `membership` is touched, so a sweep can never clobber what the run's upsert just wrote.
+ * An item whose stored membership is already NEWER than `now` is left alone: a later sighting
+ * (or a later sweep) knows more than this one does.
+ *
+ * @param {string[]} ids    from core's `planMembershipSweep(...).unlist`
+ * @param {object} membership  core's `unlistedAt(now)`
+ * @returns {Promise<number>} how many items were written
+ */
+export async function markUnlisted(ids, membership) {
+  if (!ids?.length) return 0
+  const existing = await getMany(STORES.items, ids)
+  const records = []
+  for (const id of ids) {
+    const item = existing.get(id)
+    if (!item) continue
+    if ((Number(item.membership?.checkedAt) || 0) > membership.checkedAt) continue
+    if (item.membership?.state === 'unlisted') continue
+    records.push({ ...item, membership: { ...membership } })
+  }
+  return putMany(STORES.items, records)
+}
+
+/**
  * Write already-merged items, splitting the raw blob out exactly as `upsertItems` does.
  *
  * The interchange import merges in core and then needs to persist the RESULT — it must not
@@ -564,6 +589,11 @@ export const INITIAL_STATUS = Object.freeze({
   merged: 0,
   rawsOmitted: 0,
   problems: [],
+  problemCount: 0,
+  settled: null,
+  stoppedBecause: null,
+  sweep: null,
+  coverage: null,
 })
 
 export async function readStatus() {

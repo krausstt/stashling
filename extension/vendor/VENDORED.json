@@ -2,8 +2,8 @@
   "schema": 1,
   "generator": "scripts/sync-extension.mjs",
   "note": "Generated. Do not edit by hand — run `npm run sync`. `commit` and `generatedAt` are provenance only and are excluded from `--check`.",
-  "commit": "b0639a324eaa3d36bb0ea34b3ab699e5523f97e8",
-  "generatedAt": "2026-09-10T17:45:29.271Z",
+  "commit": "70d113003f50e9655f6467879e2623ce1c44648a",
+  "generatedAt": "2026-12-04T09:20:53.355Z",
   "files": [
     {
       "vendor": "connectors/_shared/html.js",
@@ -41,6 +41,13 @@
       "rewritten": false
     },
     {
+      "vendor": "core/coverage.js",
+      "from": "packages/core/src/coverage.js",
+      "bytes": 7115,
+      "sha256": "4e0f484367ab3866d80c36898ec94571aac66b8efab9431256d820de762a2b10",
+      "rewritten": false
+    },
+    {
       "vendor": "core/facets.js",
       "from": "packages/core/src/facets.js",
       "bytes": 6135,
@@ -50,8 +57,8 @@
     {
       "vendor": "core/index.js",
       "from": "packages/core/src/index.js",
-      "bytes": 1549,
-      "sha256": "86f1a820895c1842686b2f8e49b67d036d9b50e8f754c06a267891d3a217e46e",
+      "bytes": 1821,
+      "sha256": "983534fa55728d4bd543a70fcb585ad18e02f1cd4647168fb21a251d51ba867a",
       "rewritten": false
     },
     {
@@ -87,6 +94,13 @@
       "from": "packages/core/src/schema/item.schema.json",
       "bytes": 6858,
       "sha256": "9a65a343050613bf41a07f4e599acca2ff449fca8d2f120fd743de1398fc5b8c",
+      "rewritten": false
+    },
+    {
+      "vendor": "core/sweep.js",
+      "from": "packages/core/src/sweep.js",
+      "bytes": 5873,
+      "sha256": "026e81245e5e0a6da0c49e232a2fb449c6534d3ff724e152ca88a0d2437f76c4",
       "rewritten": false
     },
     {

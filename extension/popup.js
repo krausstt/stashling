@@ -16,6 +16,7 @@
  */
 
 import * as perms from './permissions.js'
+import { describeSweep, describeCoverage } from './ui/run-report.js'
 
 if (!globalThis.browser) globalThis.browser = chrome
 
@@ -103,11 +104,16 @@ function renderResult(r) {
   // Never quietly under-collect. If the scroll hit its deadline the capture may be short, and
   // saying so is the whole difference between a tool you can trust with a backlog and one you
   // cannot.
-  $('result-warning').textContent = r.settled === false
-    ? `The list was still growing when the scroll budget ran out (${r.stoppedBecause}). `
-      + 'Scroll to the end yourself and collect again to be sure you have everything.'
-    : ''
+  const warnings = []
+  if (r.settled === false) {
+    warnings.push(`The list was still growing when the scroll budget ran out (${r.stoppedBecause}). `
+      + 'Scroll to the end yourself and collect again to be sure you have everything.')
+  }
+  warnings.push(...describeSweep(r.sweep), ...describeCoverage(r.coverage))
+  // textContent, never innerHTML: field names come from connector output.
+  $('result-warning').textContent = warnings.join(' ')
 }
+
 
 async function refreshStats() {
   const s = await send('stats')

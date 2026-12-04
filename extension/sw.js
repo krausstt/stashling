@@ -29,7 +29,11 @@
 import {
   connectors, connectorFor, listFor, allHosts,
 } from './vendor/connectors/index.js'
-import { createItem, mergeItems, toJsonl } from './vendor/core/index.js'
+import {
+  createItem, mergeItems, toJsonl,
+  planMembershipSweep, judgeCompleteness, listedAt, unlistedAt,
+  coverage, coverageDrops,
+} from './vendor/core/index.js'
 import * as store from './store.js'
 import * as perms from './permissions.js'
 import { capture } from './strategies/dom-active-tab.js'
@@ -70,7 +74,7 @@ browser.alarms?.onAlarm.addListener((alarm) => {
  * Permission is checked but NEVER requested here — a request must come from a user gesture, and
  * a background message is not one. The popup asks; this refuses politely if the answer is no.
  */
-async function collect({ tabId, url, connectorId, listId }) {
+async function collect({ tabId, url, connectorId, listId, minRows }) {
   const existing = await store.readStatus()
   if (store.isRunLive(existing)) {
     return { ok: false, reason: 'already-running', status: existing }
@@ -124,7 +128,11 @@ async function collect({ tabId, url, connectorId, listId }) {
         // source + sourceId. Handing the partial straight to the store meant every record hit
         // the `if (!item?.id) continue` guard and was silently skipped: the run reported success
         // and stored nothing.
-        if (partial) items.push(createItem(partial))
+        // A live list observation is evidence the item IS listed, stamped with when. Without
+        // the stamp, the merge's newest-checkedAt rule would let a stored `unlisted` win over
+        // this sighting forever. Saved-page imports deliberately do not stamp: an old page
+        // imported today is not an observation made today.
+        if (partial) items.push(createItem(resolvedList ? { ...partial, membership: listedAt(now) } : partial))
       } catch (err) {
         problems.push({ index: i, message: err?.message ?? String(err) })
       }
@@ -132,7 +140,39 @@ async function collect({ tabId, url, connectorId, listId }) {
     }
 
     await beat({ phase: 'storing', done: raws.length })
+    // The sweep is planned against the collection as it was BEFORE this run's upsert, so an
+    // item that comes back can be counted as returned. It is applied after, and only touches
+    // `membership`.
+    const before = resolvedList ? await store.readItems() : []
     const written = await store.upsertItems(items, { mergeItems, writer: 'connector' })
+
+    const judged = judgeCompleteness({
+      settled: page.settled, rowsSeen: page.rowsSeen, parsed: raws.length,
+      problemCount: problems.length, minRows,
+    })
+    const plan = planMembershipSweep({
+      stored: before, seen: items.map((i) => i.id), list: resolvedList, complete: judged.complete, now,
+    })
+    const unlisted = await store.markUnlisted(plan.unlist, unlistedAt(now))
+    const sweep = {
+      complete: judged.complete,
+      incompleteBecause: judged.reason,
+      unlisted,
+      returned: plan.returned.length,
+      unseen: plan.unseen,
+      heldMultiList: plan.heldMultiList,
+      skipped: plan.skipped,
+    }
+
+    // Coverage after every run, compared with the previous run of the same list. The CLI has
+    // had this since v0.1; the popup did not, so a redesign that empties one field reached
+    // nobody who was actually scraping.
+    const covKey = `coverage:${connector.id}:${resolvedList ?? '-'}`
+    const cov = coverage(items)
+    const prevCov = await store.getMeta(covKey, null)
+    const drops = coverageDrops(prevCov?.rows ?? null, cov.rows)
+    await store.setMeta(covKey, { at: now, total: cov.total, rows: cov.rows })
+    const coverageReport = { total: cov.total, baseline: Boolean(prevCov), drops }
 
     await store.bumpGeneration()
     await beat({
@@ -150,6 +190,8 @@ async function collect({ tabId, url, connectorId, listId }) {
       // The array is capped because the status is re-read and re-written on every heartbeat.
       problems: problems.slice(0, 20),
       problemCount: problems.length,
+      sweep,
+      coverage: coverageReport,
     })
 
     return {
@@ -163,6 +205,8 @@ async function collect({ tabId, url, connectorId, listId }) {
       stoppedBecause: page.stoppedBecause,
       rowsSeen: page.rowsSeen,
       problems,
+      sweep,
+      coverage: coverageReport,
     }
   } catch (err) {
     await beat({ running: false, phase: 'error', lastError: err?.message ?? String(err) })
