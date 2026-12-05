@@ -108,17 +108,17 @@ not just the box. The things most likely to surface first: the Chrome sandbox un
 
 ### 3 · Phase 3: finish folding `actually-watch-later` in, then archive it
 
-Four items remain (WORKLOG has the reasoning for each):
+Four items were open; three are done in PR #4 (WORKLOG has the reasoning for each):
 
-- **Disappearance sweep, gated on scrape completeness.** Nothing in Stashling ever writes
-  `membership: 'unlisted'`. AWL has the writer and the rule that matters: an *incomplete*
-  scrape marks nothing as gone. Port the rule and its tests, not the code shape — AWL's
-  collection model is a flat map that cannot express per-list membership.
-- **Coverage in the popup after every scrape.** Stashling's coverage engine is better but
-  CLI-only, so the alarm never reaches the person scraping.
-- **Fixture rows that make the fallbacks decide.** 16 of 17 fallback selector candidates never
-  decide in either repo — the ordered selector table is an untested promise. AWL's row where
-  only `badge-shape[aria-label]` carries the duration is the template.
+- **Disappearance sweep, gated on scrape completeness — done in PR #4.** `core/src/sweep.js`
+  is now the only writer of `membership: 'unlisted'`: complete runs only, one source at a
+  time, an item must be missed by two consecutive complete runs, and a mass disappearance is
+  refused. Per-list membership stays an open decision (WORKLOG).
+- **Coverage in the popup after every scrape — done in PR #4.** Only a complete run becomes
+  the baseline a later run is compared with.
+- **Fixture rows that make the fallbacks decide — done in PR #4.** Every YouTube fallback now
+  decides at least once under test (`connectors/test/youtube-fallbacks.test.js`), and a guard
+  fails when a new fallback arrives without its case.
 - **Rows-only capture** (strip `<svg>`/`<style>` in-page, ship rows not the 12.7 MB document).
   **Blocked** on open decision 6 below.
 

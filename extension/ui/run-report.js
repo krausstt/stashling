@@ -28,6 +28,7 @@ export function describeSweep(s) {
   if (s.skipped === 'too-many-missing') {
     out.push(`${s.unseen} items were not seen. That is too many at once to trust, so nothing was marked gone; check the page and collect again.`)
   }
+  if (s.suspects) out.push(`${s.suspects} item${s.suspects === 1 ? ' was' : 's were'} not seen for the first time. Nothing is marked gone until the next complete collect misses ${s.suspects === 1 ? 'it' : 'them'} too.`)
   if (s.heldMultiList) out.push(`${s.heldMultiList} unseen item${s.heldMultiList === 1 ? ' is' : 's are'} still in another list, so kept as listed.`)
   return out
 }

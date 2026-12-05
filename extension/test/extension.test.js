@@ -382,11 +382,17 @@ test('stats counts what the collection page shows', async () => {
 
 // ── the disappearance sweep (folded in from actually-watch-later) ─────────────
 
-test('a COMPLETE re-collect marks the row that left the list as unlisted, and keeps it', async () => {
+test('two COMPLETE re-collects that miss a row mark it unlisted, and keep it', async () => {
   await fresh()
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   page = pageWithoutFirst(1)
   try {
+    const first = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+    assert.equal(first.sweep.complete, true)
+    assert.equal(first.sweep.unlisted, 0, 'one settled run is not enough evidence')
+    assert.equal(first.sweep.suspects, 1)
+    assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+
     const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
     assert.equal(r.ok, true)
     assert.equal(r.sweep.complete, true)
@@ -407,10 +413,56 @@ test('a row that comes back is re-listed and counted as returned', async () => {
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   page = pageWithoutFirst(1)
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   page = FULL_PAGE
   const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   assert.equal(r.sweep.returned, 1)
   assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+})
+
+test('a row the connector cannot read makes the run incomplete, not a tombstone', async () => {
+  // Review finding on PR #4: a null `normalize` was dropped without a problem, the run judged
+  // complete, and the stored item for that row was marked unlisted.
+  await fresh()
+  page = FULL_PAGE
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  const start = html.indexOf('<ytd-playlist-video-renderer')
+  const end = html.indexOf('</ytd-playlist-video-renderer>', start)
+  const row = html.slice(start, end)
+  const id = /v=([A-Za-z0-9_-]{11})/.exec(row)[1]
+  page = { ...FULL_PAGE, html: html.slice(0, start) + row.split(id).join('') + html.slice(end) }
+  try {
+    for (let i = 0; i < 2; i += 1) {
+      const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+      assert.equal(r.sweep.complete, false)
+      assert.equal(r.sweep.incompleteBecause, 'parse-problems')
+      assert.ok(r.problems.some((p) => /normalize returned nothing/.test(p.message)))
+    }
+    assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+  } finally { page = FULL_PAGE }
+})
+
+test('a complete collect of one source never unlists another source\'s items in a same-named list', async () => {
+  // Review finding on PR #4: YouTube and another connector both call a list `likes`.
+  await fresh()
+  const { createItem, mergeItems } = await import('../vendor/core/index.js')
+  const other = Array.from({ length: 5 }, (_, i) => createItem({
+    source: 'othersite', sourceId: String(1000 + i), kind: 'thing', url: `https://other.example/${1000 + i}`,
+    lists: ['likes'], membership: { state: 'listed', checkedAt: 1 },
+  }))
+  await store.upsertItems(other, { mergeItems })
+  const LL = 'https://www.youtube.com/playlist?list=LL'
+  page = { ...FULL_PAGE, url: LL }
+  try {
+    for (let i = 0; i < 2; i += 1) {
+      const r = await send('collect', { tabId: 1, url: LL, connectorId: 'youtube' })
+      assert.equal(r.sweep.complete, true)
+      assert.equal(r.sweep.unlisted, 0)
+      assert.equal(r.sweep.unseen, 0, 'the other source is not even counted')
+    }
+    const theirs = (await store.readItems()).filter((i) => i.source === 'othersite')
+    assert.ok(theirs.every((i) => i.membership.state === 'listed'))
+  } finally { page = FULL_PAGE }
 })
 
 test('a run that hit its scroll DEADLINE accuses nothing', async () => {
@@ -444,6 +496,7 @@ test('importing an old saved page never unlists and never re-lists', async () =>
   await fresh()
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   page = pageWithoutFirst(1)
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   page = FULL_PAGE
   // The old full page, imported today, still contains the row that has since left the list.

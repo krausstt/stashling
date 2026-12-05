@@ -2,8 +2,8 @@
   "schema": 1,
   "generator": "scripts/sync-extension.mjs",
   "note": "Generated. Do not edit by hand — run `npm run sync`. `commit` and `generatedAt` are provenance only and are excluded from `--check`.",
-  "commit": "70d113003f50e9655f6467879e2623ce1c44648a",
-  "generatedAt": "2026-12-04T09:20:53.355Z",
+  "commit": "676147ccecf0e4437d974e8a5031ae260d3dc985",
+  "generatedAt": "2026-12-05T13:22:23.736Z",
   "files": [
     {
       "vendor": "connectors/_shared/html.js",
@@ -99,8 +99,8 @@
     {
       "vendor": "core/sweep.js",
       "from": "packages/core/src/sweep.js",
-      "bytes": 5873,
-      "sha256": "026e81245e5e0a6da0c49e232a2fb449c6534d3ff724e152ca88a0d2437f76c4",
+      "bytes": 7608,
+      "sha256": "5475d6acd6d2196588c201ca2018762b8d26caed49d544450da320509666155c",
       "rewritten": false
     },
     {

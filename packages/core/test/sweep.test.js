@@ -14,23 +14,55 @@ import {
 
 const T1 = 1_000_000
 const T2 = 2_000_000
-const it = (id, lists = ['wl'], membership = undefined) => ({ id, lists, membership: membership ?? { state: 'listed', checkedAt: T1 } })
+const it = (id, lists = ['wl'], membership = undefined, source = 'youtube') =>
+  ({ id, source, lists, membership: membership ?? { state: 'listed', checkedAt: T1 } })
 const gone = (id, at = T1, lists = ['wl']) => it(id, lists, { state: 'unlisted', checkedAt: at })
 const plan = (stored, seen, over = {}) =>
-  planMembershipSweep({ stored, seen, list: 'wl', complete: true, now: T2, ...over })
+  planMembershipSweep({ stored, seen, source: 'youtube', list: 'wl', complete: true, now: T2, ...over })
 
-test('a complete scrape marks unseen members of the swept list', () => {
-  const p = plan([it('a'), it('b'), it('c')], ['a', 'b'])
-  assert.deepEqual(p.unlist, ['c'])
-  assert.equal(p.unseen, 1)
-  assert.equal(p.skipped, null)
+test('a first miss makes a suspect; the next complete miss marks it', () => {
+  const first = plan([it('a'), it('b'), it('c')], ['a', 'b'])
+  assert.deepEqual(first.unlist, [], 'one settled run is not enough evidence')
+  assert.deepEqual(first.nextPending, ['c'])
+  assert.equal(first.suspects, 1)
+  assert.equal(first.unseen, 1)
+  assert.equal(first.skipped, null)
+
+  const second = plan([it('a'), it('b'), it('c')], ['a', 'b'], { pending: first.nextPending })
+  assert.deepEqual(second.unlist, ['c'])
+  assert.deepEqual(second.nextPending, [])
+})
+
+test('a suspect seen again is cleared, and a later miss starts over', () => {
+  const back = plan([it('a'), it('c')], ['a', 'c'], { pending: ['c'] })
+  assert.deepEqual(back.unlist, [])
+  assert.deepEqual(back.nextPending, [])
+  const again = plan([it('a'), it('c')], ['a'], { pending: back.nextPending })
+  assert.deepEqual(again.unlist, [], 'a miss after a sighting is a first miss again')
+})
+
+test('a YouTube run never accuses a MakerWorld item in a list with the same id', () => {
+  // Review finding on PR #4: both connectors call a list `likes`, and the sweep had no source
+  // check, so a complete YouTube Liked run tombstoned every MakerWorld like.
+  const mw = Array.from({ length: 5 }, (_, i) => it(`mw${i}`, ['likes'], undefined, 'makerworld'))
+  const yt = [it('y1', ['likes']), it('y2', ['likes'])]
+  const p = plan([...mw, ...yt], ['y1', 'y2'], { list: 'likes', pending: mw.map((m) => m.id) })
+  assert.deepEqual(p.unlist, [])
+  assert.equal(p.unseen, 0)
+})
+
+test('no source, no sweep', () => {
+  const p = plan([it('a'), it('b')], ['a'], { source: undefined, pending: ['b'] })
+  assert.equal(p.skipped, 'no-source')
+  assert.deepEqual(p.unlist, [])
 })
 
 test('an INCOMPLETE scrape accuses nothing', () => {
   // The guard that matters most: a run that hit its deadline has not looked at the rest.
-  const p = plan([it('a'), it('b'), it('c')], ['a'], { complete: false })
+  const p = plan([it('a'), it('b'), it('c')], ['a'], { complete: false, pending: ['b', 'c'] })
   assert.deepEqual(p.unlist, [])
   assert.equal(p.skipped, 'incomplete')
+  assert.equal(p.nextPending, null, 'and it neither confirms nor clears suspects')
   assert.equal(p.unseen, 2, 'but it still says how many it could not vouch for')
 })
 
@@ -41,7 +73,7 @@ test('items in other lists are not touched by a sweep of this one', () => {
 })
 
 test('leaving one list while staying in another does not unlist the item', () => {
-  const p = plan([it('a'), it('b', ['wl', 'likes'])], ['a'])
+  const p = plan([it('a'), it('b', ['wl', 'likes'])], ['a'], { pending: ['b'] })
   assert.deepEqual(p.unlist, [])
   assert.equal(p.heldMultiList, 1)
 })
@@ -60,24 +92,55 @@ test('an item that comes back is reported as returned', () => {
 
 test('a mass disappearance is refused as a likely broken scrape', () => {
   const stored = Array.from({ length: 20 }, (_, i) => it(`r${i}`))
-  const p = plan(stored, ['r0', 'r1', 'r2'])
+  const p = plan(stored, ['r0', 'r1', 'r2'], { pending: stored.map((s) => s.id) })
+  assert.deepEqual(p.unlist, [])
+  assert.equal(p.skipped, 'too-many-missing')
+  assert.equal(p.nextPending, null, 'a refused run does not advance suspects either')
+})
+
+test('tombstones do not dilute the mass guard', () => {
+  // Review finding: the ratio counted already-unlisted items as members, so 100 old tombstones
+  // let a scrape that saw 1 of 20 live items mark the other 19.
+  const stored = [
+    ...Array.from({ length: 100 }, (_, i) => gone(`g${i}`)),
+    ...Array.from({ length: 20 }, (_, i) => it(`r${i}`)),
+  ]
+  const p = plan(stored, ['r0'], { pending: stored.map((s) => s.id) })
+  assert.deepEqual(p.unlist, [])
+  assert.equal(p.skipped, 'too-many-missing')
+})
+
+test('items held in another list still count toward the mass guard', () => {
+  // 30 listed, 29 unseen, 20 of those also in another list: the scrape is broken, not the list.
+  const stored = [
+    ...Array.from({ length: 20 }, (_, i) => it(`m${i}`, ['wl', 'likes'])),
+    ...Array.from({ length: 10 }, (_, i) => it(`s${i}`)),
+  ]
+  const p = plan(stored, ['s0'], { pending: stored.map((s) => s.id) })
+  assert.deepEqual(p.unlist, [])
+  assert.equal(p.skipped, 'too-many-missing')
+})
+
+test('seeing 6 of 15 is a broken scrape, not 9 departures', () => {
+  const stored = Array.from({ length: 15 }, (_, i) => it(`r${i}`))
+  const p = plan(stored, stored.slice(0, 6).map((s) => s.id), { pending: stored.map((s) => s.id) })
   assert.deepEqual(p.unlist, [])
   assert.equal(p.skipped, 'too-many-missing')
 })
 
 test('the mass guard does not fire on small lists, where 2 of 3 is believable', () => {
-  const p = plan([it('a'), it('b'), it('c')], ['a'])
+  const p = plan([it('a'), it('b'), it('c')], ['a'], { pending: ['b', 'c'] })
   assert.deepEqual(p.unlist.sort(), ['b', 'c'])
 })
 
 test('no list, no sweep', () => {
-  const p = planMembershipSweep({ stored: [it('a')], seen: [], list: null, complete: true, now: T2 })
+  const p = planMembershipSweep({ stored: [it('a')], seen: [], source: 'youtube', list: null, complete: true, now: T2 })
   assert.equal(p.skipped, 'no-list')
   assert.deepEqual(p.unlist, [])
 })
 
 test('a missing timestamp marks nothing rather than writing checkedAt 0', () => {
-  const p = plan([it('a'), it('b')], ['a'], { now: 0 })
+  const p = plan([it('a'), it('b')], ['a'], { now: 0, pending: ['b'] })
   assert.equal(p.skipped, 'no-timestamp')
 })
 

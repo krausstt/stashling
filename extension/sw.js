@@ -133,6 +133,10 @@ async function collect({ tabId, url, connectorId, listId, minRows }) {
         // this sighting forever. Saved-page imports deliberately do not stamp: an old page
         // imported today is not an observation made today.
         if (partial) items.push(createItem(resolvedList ? { ...partial, membership: listedAt(now) } : partial))
+        // A row the connector could not read is a row the sweep cannot vouch for. Dropping it
+        // silently let a complete-looking run tombstone the item that row was (review on PR #4);
+        // the CLI has always counted it.
+        else problems.push({ index: i, message: 'normalize returned nothing' })
       } catch (err) {
         problems.push({ index: i, message: err?.message ?? String(err) })
       }
@@ -150,10 +154,16 @@ async function collect({ tabId, url, connectorId, listId, minRows }) {
       settled: page.settled, rowsSeen: page.rowsSeen, parsed: raws.length,
       problemCount: problems.length, minRows,
     })
+    // Suspects (first misses) are kept per source and list; a second complete miss marks them.
+    const pendingKey = `sweep-pending:${connector.id}:${resolvedList ?? '-'}`
     const plan = planMembershipSweep({
-      stored: before, seen: items.map((i) => i.id), list: resolvedList, complete: judged.complete, now,
+      stored: before, seen: items.map((i) => i.id), source: connector.id, list: resolvedList,
+      complete: judged.complete, pending: resolvedList ? await store.getMeta(pendingKey, []) : [], now,
     })
-    const unlisted = await store.markUnlisted(plan.unlist, unlistedAt(now))
+    const unlisted = await store.markUnlisted(plan.unlist, unlistedAt(now), {
+      source: connector.id, list: resolvedList,
+    })
+    if (resolvedList && plan.nextPending) await store.setMeta(pendingKey, plan.nextPending)
     const sweep = {
       complete: judged.complete,
       incompleteBecause: judged.reason,
@@ -161,6 +171,7 @@ async function collect({ tabId, url, connectorId, listId, minRows }) {
       returned: plan.returned.length,
       unseen: plan.unseen,
       heldMultiList: plan.heldMultiList,
+      suspects: plan.suspects,
       skipped: plan.skipped,
     }
 
@@ -171,7 +182,9 @@ async function collect({ tabId, url, connectorId, listId, minRows }) {
     const cov = coverage(items)
     const prevCov = await store.getMeta(covKey, null)
     const drops = coverageDrops(prevCov?.rows ?? null, cov.rows)
-    await store.setMeta(covKey, { at: now, total: cov.total, rows: cov.rows })
+    // Only a complete run becomes the baseline. An empty or truncated run would set every field
+    // to null and blind the next run's comparison (review on PR #4).
+    if (judged.complete) await store.setMeta(covKey, { at: now, total: cov.total, rows: cov.rows })
     const coverageReport = { total: cov.total, baseline: Boolean(prevCov), drops }
 
     await store.bumpGeneration()
