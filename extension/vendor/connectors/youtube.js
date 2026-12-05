@@ -118,6 +118,29 @@ function parseSpokenDuration(text) {
   return (h ? Number(h[1]) * 3600 : 0) + (m ? Number(m[1]) * 60 : 0) + (s ? Number(s[1]) : 0)
 }
 
+const SPOKEN_UNIT = { hour: 3600, hours: 3600, stunde: 3600, stunden: 3600, minute: 60, minutes: 60, minuten: 60, second: 1, seconds: 1, sekunde: 1, sekunden: 1 }
+const SPOKEN_TAIL = /(?:\d+\s*(?:hours?|stunden?|minutes?|minuten|minute|seconds?|sekunden?)(?:\s*(?:,|und|and)\s*|\s+)?)+$/i
+
+/**
+ * The length a label SPEAKS at its very end — "… 9 Minuten", "… 1 Stunde, 2 Minuten",
+ * "… 32 minutes, 18 seconds". Anchored at the end on purpose: a title may well say "in 5
+ * Minuten" in the middle, and that is not the video's length.
+ */
+export function parseTrailingDuration(label) {
+  const text = String(label ?? '').trim()
+  const tail = SPOKEN_TAIL.exec(text)
+  if (!tail) return null
+  // "… vor 5 Minuten" is how long ago it was uploaded (a live stream has no length to speak).
+  if (/\bvor\s*$/i.test(text.slice(0, tail.index))) return null
+  let sec = 0
+  for (const m of tail[0].matchAll(/(\d+)\s*([a-zäöü]+)/gi)) {
+    const u = SPOKEN_UNIT[m[2].toLowerCase()]
+    if (!u) return null
+    sec += Number(m[1]) * u
+  }
+  return sec > 0 ? sec : null
+}
+
 /** The 11-character video id out of any string carrying a watch URL. */
 function videoIdIn(text) {
   const m = /watch\?v=([A-Za-z0-9_-]{11})/.exec(String(text ?? ''))
@@ -197,6 +220,17 @@ export const SELECTORS = Object.freeze({
         const m = /<badge-shape\b[^>]*\baria-label="([^"]*)"/i.exec(c)
         const sec = m ? parseSpokenDuration(m[1]) : null
         return sec == null ? null : { text: null, sec }
+      } },
+    { name: 'the length an aria-label speaks at its end', why: 'live capture 2026-11-14: the last 190 of '
+      + '655 rows had no time overlay at all (YouTube renders it only for rows that were on screen, and '
+      + 'the scroll jumps to the end); all 190 carried "… 9 Minuten" at the end of an aria-label. German '
+      + 'and English, end-anchored',
+      get: (c) => {
+        for (const m of c.matchAll(/\baria-label="([^"]*)"/gi)) {
+          const sec = parseTrailingDuration(stripTags(m[1]))
+          if (sec != null) return { text: null, sec }
+        }
+        return null
       } },
   ],
 
@@ -343,7 +377,17 @@ export function parseList(html, _ctx = {}) {
     // puts it first in 582/582 rows, but a row that grows a badge span in front of it would
     // then silently start reporting "2 months ago" as a view count — parseCompactNumber is
     // perfectly happy to read that as 2.
-    const viewsText = info.find((s) => /views?\b/i.test(s)) ?? null
+    //
+    // By 2026-10 YouTube had dropped the unit word: the first span reads "612K", and 627/636
+    // rows of a real page had no "views" anywhere. A span that is NOTHING BUT a compact number
+    // is still unambiguous — "2 months ago" can never look like one — so it is accepted second.
+    //
+    // A German YouTube (the owner's live session, 2026-11) writes "573.023" and "1,2 Mio." —
+    // 237/653 live rows were "#,# Mio." — so the German unit word and suffixes count too.
+    const clean = (s) => String(s ?? '').replace(/&nbsp;| /g, ' ').trim()
+    const viewsText = info.find((s) => /\b(?:views?|Aufrufe?)\b/i.test(s))
+      ?? info.find((s) => /^\d[\d.,]*\s*(?:[KMB]|Mio\.?|Mrd\.?|Tsd\.?)?$/i.test(clean(s)))
+      ?? null
     const publishedText = info.length > 1 && info[info.length - 1] !== viewsText
       ? info[info.length - 1]
       : null
@@ -558,6 +602,31 @@ export default defineConnector({
 
   match,
   hosts: ['https://*.youtube.com/*'],
+
+  /**
+   * The identity of ANY link to a YouTube video, for links that arrive from elsewhere — a phone
+   * share is usually `youtu.be/<id>`, which the generic normaliser keeps as a different URL from
+   * `youtube.com/watch?v=<id>`. Same video, so the same canonicalUrl as a Watch Later row.
+   * Returns null for anything that is not a single video.
+   */
+  canonicalize: (url) => {
+    let u
+    try { u = new URL(String(url ?? '')) } catch { return null }
+    const host = u.hostname.replace(/^(www|m|music)\./i, '').toLowerCase()
+    let id = null
+    if (host === 'youtu.be') id = u.pathname.split('/')[1]
+    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+      id = u.pathname === '/watch'
+        ? u.searchParams.get('v')
+        : (/^\/(?:shorts|live|embed|v)\/([^/?#]+)/.exec(u.pathname) ?? [])[1]
+    }
+    // `/embed/videoseries?list=…` and `/embed/live_stream?channel=…` are YouTube's placeholders
+    // for "a playlist" and "a channel's live stream", not videos. Both are 11 characters, like a
+    // real id, so the pattern below passes them; read as videos, every embedded playlist would
+    // be one fake `watch?v=videoseries` node. They are not this connector's to name.
+    if (/^(?:videoseries|live_stream)$/i.test(id ?? '')) return null
+    return id && /^[A-Za-z0-9_-]{6,}$/.test(id) ? `https://youtube.com/watch?v=${id}` : null
+  },
 
   lists: [
     // `id` names the FAMILY (what validateConnector checks); `instanceId(url)` returns the

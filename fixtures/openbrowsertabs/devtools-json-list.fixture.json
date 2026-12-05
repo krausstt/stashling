@@ -1,0 +1,131 @@
+[
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T01",
+    "faviconUrl": "https://news.example.test/favicon.ico",
+    "id": "T01",
+    "title": "Synthetic headline about filament storage",
+    "type": "page",
+    "url": "https://news.example.test/2026/filament-storage?utm_source=share",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T01"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T02",
+    "id": "T02",
+    "title": "New tab",
+    "type": "page",
+    "url": "chrome://newtab/",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T02"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T03",
+    "id": "T03",
+    "title": "Hex bit caddy, test video",
+    "type": "page",
+    "url": "https://m.youtube.com/watch?v=vidAAAAAAAA&pp=synthetic",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T03"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/worker_app.html?ws=127.0.0.1:9222/devtools/page/W01",
+    "id": "W01",
+    "title": "Service Worker https://shop.example.test/sw.js",
+    "type": "service_worker",
+    "url": "https://shop.example.test/sw.js",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/W01"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T04",
+    "id": "T04",
+    "title": "",
+    "type": "page",
+    "url": "https://recipes.example.test/apfel-zimt-kuchen",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T04"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T05",
+    "id": "T05",
+    "title": "about:blank",
+    "type": "page",
+    "url": "about:blank",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T05"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T06",
+    "id": "T06",
+    "title": "https://docs.example.test/guide/setup-wizard",
+    "type": "page",
+    "url": "https://docs.example.test/guide/setup-wizard",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T06"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/F01",
+    "id": "F01",
+    "parentId": "T01",
+    "title": "ad frame",
+    "type": "iframe",
+    "url": "https://ads.example.invalid/frame",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/F01"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T07",
+    "id": "T07",
+    "title": "Synthetisches Test-Angebot 19,99 EUR | Deals",
+    "type": "page",
+    "url": "https://www.mydealz.de/deals/synthetisches-test-angebot-9900001",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T07"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T08",
+    "id": "T08",
+    "title": "Downloads",
+    "type": "page",
+    "url": "content://com.android.chrome.FileProvider/downloads/synthetic.pdf",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T08"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T09",
+    "faviconUrl": "https://news.example.test/favicon.ico",
+    "id": "T09",
+    "title": "Synthetic headline about filament storage (again)",
+    "type": "page",
+    "url": "https://www.news.example.test/2026/filament-storage/",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T09"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T10",
+    "id": "T10",
+    "title": "Router",
+    "type": "page",
+    "url": "http://192.168.178.1/",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T10"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T11",
+    "id": "T11",
+    "title": "Model 9000001 on MakerWorld",
+    "type": "page",
+    "url": "https://makerworld.com/de/models/9000001-hex-bit-caddy",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T11"
+  },
+  {
+    "description": "",
+    "devtoolsFrontendUrl": "https://chrome-devtools-frontend.appspot.com/serve_rev/@0000000000000000000000000000000000000000/inspector.html?ws=127.0.0.1:9222/devtools/page/T12",
+    "id": "T12",
+    "title": "A product page",
+    "type": "page",
+    "url": "https://shop.example.test/p/akku-schrauber-x1",
+    "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/T12"
+  }
+]

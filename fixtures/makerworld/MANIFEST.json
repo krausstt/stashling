@@ -14,8 +14,8 @@
     {
       "path": "detail.fixture.html",
       "role": "committed",
-      "bytes": 3876,
-      "sha256": "abc81682a5b5c7e575a03218665b9842ac6eae8b1c44db26a508d107c67e47b7",
+      "bytes": 3873,
+      "sha256": "1a00120734ed21120af0f0f18465eb2b01b1ce2789afa6225c3c6e937d50cacb",
       "describes": "A __NEXT_DATA__ payload resolved through the KNOWN PATH props.pageProps.design. Encodes: prediction in SECONDS, one rated and one unrated profile (rating null, never 0), differing needAms so printableWithoutAms is true, A1 mini declared via both compatibility.devProductName and otherCompatibility[], categories mixing an object and a string, the load-bearing productProperyList misspelling, and a for-you card summary with no instances array that the discriminator must refuse.",
       "regenerate": "Hand-authored. Edit directly."
     },

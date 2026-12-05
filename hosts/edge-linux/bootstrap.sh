@@ -48,6 +48,7 @@ DISPLAY_NUM="${DISPLAY_NUM:-1}"          # VNC listens on 5900 + this
 # mistake a slow row for the end of the list. Pixels are cheap; a truncated harvest is not.
 GEOMETRY="${GEOMETRY:-1920x2400}"
 DEVTOOLS_PORT="${DEVTOOLS_PORT:-9222}"
+EXPLORER_PORT="${EXPLORER_PORT:-8740}"   # the explorer, on 127.0.0.1 only
 # Needs >= 22.4 for the built-in WebSocket. Pinned, and checksum-verified below, so bump it on
 # purpose: this box holds live session cookies, so a Node security release is worth taking.
 # 22.23.4 is the security release of 2026-10-20; check https://nodejs.org/en/blog/vulnerability.
@@ -213,17 +214,29 @@ install -d -o "$STASH_USER" -g "$STASH_USER" -m 0700 "$STASH_HOME/chrome-profile
 install -d -o "$STASH_USER" -g "$STASH_USER" -m 0700 "$STASH_HOME/.vnc"
 install -d -o "$STASH_USER" -g "$STASH_USER" -m 0750 "$STASH_HOME/state"
 install -d -o "$STASH_USER" -g "$STASH_USER" -m 0750 "$STASH_HOME/exports"
+install -d -o "$STASH_USER" -g "$STASH_USER" -m 0750 "$STASH_HOME/history"
+install -d -o "$STASH_USER" -g "$STASH_USER" -m 0750 "$STASH_HOME/thumbs"
+install -d -o "$STASH_USER" -g "$STASH_USER" -m 0750 "$STASH_HOME/graph"
+install -d -o "$STASH_USER" -g "$STASH_USER" -m 0750 "$STASH_HOME/market"
 install -d -o root -g root -m 0755 "$STASH_OPT" "$STASH_ETC" /usr/local/libexec/stashling
 ok "directories"
 
-# The extension and the driver are installed read-only to the collector. An unpacked extension
-# that the browser's own user can rewrite is a browser that can rewrite its own privileges.
-rm -rf "$STASH_OPT/extension" "$STASH_OPT/driver"
+# The extension, the driver, the knowledge graph and the explorer are installed read-only to the
+# collector. An unpacked extension that the browser's own user can rewrite is a browser that can
+# rewrite its own privileges.
+rm -rf "$STASH_OPT/extension" "$STASH_OPT/driver" "$STASH_OPT/explorer" "$STASH_OPT/graph"
 cp -r "$REPO/extension" "$STASH_OPT/extension"
 cp -r "$HERE/driver" "$STASH_OPT/driver"
+# @stashling/graph: pure modules with relative imports only, so the directory works as-is.
+cp -r "$REPO/packages/graph/src" "$STASH_OPT/graph"
+# The explorer's server and page only — not its tests, and not a demo data directory that may
+# have been generated in this checkout.
+install -d -m 0755 "$STASH_OPT/explorer"
+cp "$REPO/apps/explorer/server.mjs" "$STASH_OPT/explorer/server.mjs"
+cp -r "$REPO/apps/explorer/public" "$STASH_OPT/explorer/public"
 chown -R root:root "$STASH_OPT"
 chmod -R a-w "$STASH_OPT"
-ok "extension and driver at $STASH_OPT (read-only to $STASH_USER)"
+ok "extension, driver and explorer at $STASH_OPT (read-only to $STASH_USER)"
 
 # ── 5. Chrome enterprise policy ─────────────────────────────────────────────────────────────
 
@@ -527,6 +540,44 @@ Unit=stashling-export.service
 WantedBy=timers.target
 EOF
 
+cat > /etc/systemd/system/stashling-explorer.service <<EOF
+[Unit]
+Description=Stashling explorer (read-only web view of the collection, localhost only)
+After=network.target
+
+[Service]
+Type=exec
+# The same user as the collector, because it reads what the collector writes. Which makes the
+# next three lines the point of this unit: the Chrome profile (every session cookie you have)
+# and the VNC password do not EXIST inside this process's view of the filesystem. A bug in the
+# explorer can serve your collection; it cannot reach your logins.
+User=${STASH_USER}
+Group=${STASH_USER}
+InaccessiblePaths=-${STASH_HOME}/chrome-profile -${STASH_HOME}/.vnc -${STASH_ETC}
+ReadOnlyPaths=${STASH_HOME}
+ExecStart=/usr/local/bin/node ${STASH_OPT}/explorer/server.mjs --data ${STASH_HOME} --host 127.0.0.1 --port ${EXPLORER_PORT}
+Restart=on-failure
+RestartSec=5s
+# Unlike Chrome, a small Node server tolerates the full hardening set — except
+# MemoryDenyWriteExecute, which V8's JIT needs.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+SystemCallArchitectures=native
+SyslogIdentifier=stashling-explorer
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
 systemctl daemon-reload
 ok "units written"
 
@@ -541,7 +592,7 @@ say "config"
 
 if [[ ! -f "$STASH_ETC/stashling.json" ]]; then
   cp "$HERE/stashling.example.json" "$STASH_ETC/stashling.json"
-  sed -i "s#__PROFILE__#${STASH_HOME}/chrome-profile#; s#__STATE__#${STASH_HOME}/state#; s#__EXTENSION__#${STASH_OPT}/extension#" \
+  sed -i "s#__PROFILE__#${STASH_HOME}/chrome-profile#; s#__STATE__#${STASH_HOME}/state#; s#__EXTENSION__#${STASH_OPT}/extension#; s#__GRAPH__#${STASH_OPT}/graph#; s#__HOME__#${STASH_HOME}#g" \
     "$STASH_ETC/stashling.json"
   chmod 0644 "$STASH_ETC/stashling.json"
   note "wrote $STASH_ETC/stashling.json from the example -- EDIT IT before enabling the timer."
@@ -556,6 +607,10 @@ say "starting"
 
 systemctl enable --now stashling-display.service stashling-wm.service >/dev/null
 systemctl enable --now stashling-chrome.service >/dev/null
+# Safe to start before anything is collected: read-only, localhost, and it shows an empty state
+# until the first sweep writes exports/latest.jsonl.
+systemctl enable --now stashling-explorer.service >/dev/null
+systemctl restart stashling-explorer.service   # a re-run must pick up a new server.mjs
 sleep 2
 systemctl is-active --quiet stashling-chrome.service \
   && ok "chrome is up on :${DISPLAY_NUM}, devtools on 127.0.0.1:${DEVTOOLS_PORT}" \
@@ -594,6 +649,12 @@ $(printf '\033[1;32m')Built.$(printf '\033[0m') Three things remain, and only a 
      (a little under it), then:
 
          sudo systemctl enable --now stashling-collect.timer stashling-export.timer
+
+  4. Look at what it collected, from your PC:
+
+         ssh -N -L ${EXPLORER_PORT}:127.0.0.1:${EXPLORER_PORT} -L ${VNC_PORT}:127.0.0.1:${VNC_PORT} $(logname 2>/dev/null || echo you)@$(hostname -f 2>/dev/null || hostname)
+
+     then open  http://localhost:${EXPLORER_PORT}
 
 The full walkthrough, including what each check means when it fails, is in
 hosts/edge-linux/GUIDE.md.

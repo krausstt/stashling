@@ -117,7 +117,14 @@ export function mergeItems(existing, incoming, opts = {}) {
     sourceId: existing.sourceId || incoming.sourceId,
     kind: pick(existing.kind, incoming.kind, allowClear),
     url,
-    canonicalUrl: url ? canonicalizeUrl(url, opts.urlOptions) : (existing.canonicalUrl || ''),
+    // The connector's own identity when it gave one — exactly as `createItem` decides it. This
+    // used to recompute from `url` with the generic normaliser on EVERY merge, so a Kleinanzeigen
+    // ad (`…/s-anzeige/<id>`) or a MakerWorld model (locale dropped) lost its identity the second
+    // time it was collected, and nothing that keys on identity — the knowledge graph's same_as
+    // above all — could find it again. Found 2026-10-30 when the graph joined nothing it should.
+    canonicalUrl: incoming.canonicalUrl
+      || existing.canonicalUrl
+      || (url ? canonicalizeUrl(url, opts.urlOptions) : ''),
 
     // facets — connector-owned, replaced except where noted above
     title: pick(existing.title, incoming.title, allowClear),

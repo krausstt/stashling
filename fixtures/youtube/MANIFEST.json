@@ -12,6 +12,14 @@
       "regenerate": "Hand-authored. Edit directly. Every new extraction bug found in real data should become another row here."
     },
     {
+      "path": "watch-later-2026-10.fixture.html",
+      "role": "committed",
+      "bytes": 9065,
+      "sha256": "3763c9a186b6bf6252a5e74e629ea4f37adc45f54480c3f729e314df34dcb64c",
+      "describes": "3 rows in the 2026-10 metadata shape: the view count is a bare compact number (\"612K\", \"1.2M\", \"15K\") with no unit word. Measured on a real 636-row page (2026-10-26): 627/636 rows had this shape and none carried \"views\"; before the fix views coverage was 0%.",
+      "regenerate": "Generated once from watch-later.fixture.html row 1 with invented ids and numbers. Edit directly."
+    },
+    {
       "path": "_local/watch-later.html",
       "role": "local-only",
       "bytes": 12725371,

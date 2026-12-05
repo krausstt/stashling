@@ -14,8 +14,7 @@
   },
   "background": {
     "service_worker": "sw.js",
-    "type": "module",
-    "scripts": ["sw.js"]
+    "type": "module"
   },
   "permissions": [
     "activeTab",
@@ -28,7 +27,8 @@
   "optional_host_permissions": [
     "https://makerworld.com/*",
     "https://*.bblmw.com/*",
-    "https://*.youtube.com/*"
+    "https://*.youtube.com/*",
+    "https://www.kleinanzeigen.de/*"
   ],
   "browser_specific_settings": {
     "gecko": {

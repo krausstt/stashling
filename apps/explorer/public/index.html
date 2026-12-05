@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Stashling Explorer</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Stashling</div>
+  <a class="raum-link" href="raum.html" title="Deine Tabs als zoombare Karte">Raum ↗</a>
+  <nav id="sources" class="tabs" aria-label="Quelle"></nav>
+  <div class="search">
+    <input id="q" type="search" placeholder="Suchen …" aria-label="Suchen" autocomplete="off">
+    <kbd>/</kbd>
+  </div>
+  <label class="sort">Sortieren <select id="sort" aria-label="Sortieren"></select></label>
+  <span id="asof" class="muted small"></span>
+</header>
+
+<div class="layout">
+  <aside id="side" aria-label="Filter"></aside>
+  <main>
+    <section id="panel" aria-live="polite"></section>
+    <div class="resultbar">
+      <span id="summary" class="muted"></span>
+      <button id="clear" class="link" type="button" hidden>Filter zurücksetzen</button>
+    </div>
+    <div id="grid" class="grid"></div>
+    <button id="more" class="more" type="button" hidden>Mehr anzeigen</button>
+  </main>
+</div>
+
+<section id="empty" class="empty" hidden>
+  <h1>Noch keine Daten</h1>
+  <p id="empty-why" class="muted"></p>
+  <p>Oder einen Stashling-Export von diesem Rechner öffnen:</p>
+  <label class="file">
+    <input id="file" type="file" accept=".jsonl,.ndjson,.json,application/x-ndjson">
+    <span>Export (.jsonl) wählen …</span>
+  </label>
+  <p class="muted small">Die Datei wird nur in diesem Browser gelesen und nirgendwohin gesendet.</p>
+</section>
+
+<dialog id="detail" aria-labelledby="detail-title"></dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

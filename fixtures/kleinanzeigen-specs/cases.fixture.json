@@ -1,0 +1,258 @@
+{
+  "schema": 1,
+  "note": "SYNTHETIC. Invented ad texts, each written to exercise one extraction rule or trap of packages/connectors/src/plugins/kleinanzeigen-specs.js. Every title starts with 'Beispiel'. In `expect.fields`, a value means 'extracted with this value', null means 'must be absent'. README.md lists what each case encodes.",
+  "cases": [
+    {
+      "id": "labelled-title",
+      "input": { "title": "Beispiel MacBook Pro 14 Zoll, M1 Pro, 16 GB RAM, 512 GB SSD", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "productKey": "apple-macbook-pro-14-m1pro-16gb-512gb", "complete": true,
+        "fields": { "brand": "Apple", "line": "macbook-pro", "screenInch": 14, "chip": "M1 Pro", "ramGb": 16, "storageGb": 512 } }
+    },
+    {
+      "id": "foreign-storage-in-description",
+      "input": { "title": "Beispiel MacBook Air 13 Zoll M2", "description": "Verkauft wird das Geraet mit 8 GB Arbeitsspeicher. Ich lege einen 64GB USB-Stick bei.\nAusserdem eine 1 TB externe Festplatte.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "ramGb": 8, "storageGb": null, "chip": "M2" } }
+    },
+    {
+      "id": "accessory-title",
+      "input": { "title": "Beispiel Schutzhuelle fuer MacBook Pro 16 M1 Max", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "accessory", "productKey": null, "fields": { "chip": null, "line": null, "screenInch": null } }
+    },
+    {
+      "id": "compatibility-phrase",
+      "input": { "title": "Beispiel Mac-mini M2 Pro 32GB 1TB", "description": "Das Netzteil passt auch zum M1 Modell mit 16 GB RAM.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "chip": "M2 Pro", "ramGb": 32, "storageGb": 1024 } }
+    },
+    {
+      "id": "ranges-and-bounds",
+      "input": { "title": "Beispiel MacBook Air 15 Zoll M3", "description": "RAM erweiterbar auf 64 GB. Bis zu 24 GB moeglich. Je nach Modell 8-16 GB RAM.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "ramGb": null } }
+    },
+    {
+      "id": "statt",
+      "input": { "title": "Beispiel MacBook Pro 16 M2 Pro", "description": "Konfiguriert mit 32 GB RAM statt 16 GB RAM.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "ramGb": 32 } }
+    },
+    {
+      "id": "conflict-title-vs-description",
+      "input": { "title": "Beispiel MacBook Pro 14 M1 Pro 16GB RAM 1TB", "description": "Ausgestattet mit 32 GB RAM und 1 TB SSD.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": ["ramGb"], "complete": false, "fields": { "ramGb": null, "storageGb": 1024 } }
+    },
+    {
+      "id": "tier-refined-by-description",
+      "input": { "title": "Beispiel MacBook Pro M1 32GB", "description": "Chip: M1 Pro mit 10 Kernen.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "chip": "M1 Pro", "ramGb": 32 } }
+    },
+    {
+      "id": "max-is-the-chip-not-a-bound",
+      "input": { "title": "Beispiel Mac Studio | Chip M2 Max 64GB | Flash 2TB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "productKey": "apple-mac-studio-m2max-64gb-2tb", "complete": true, "fields": { "chip": "M2 Max", "ramGb": 64, "storageGb": 2048 } }
+    },
+    {
+      "id": "shorthand-and-a-date",
+      "input": { "title": "Beispiel Mac mini M2 Pro 16/1 zu verkaufen", "description": "Gekauft 11/23 im Laden, Beleg vorhanden.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "ramGb": 16, "storageGb": 1024, "chip": "M2 Pro" } }
+    },
+    {
+      "id": "slashes-between-fields",
+      "input": { "title": "Beispiel MacBook Pro 16 (2023) M2 Pro/16 GB/512 GB SSD/A1999", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "ramGb": 16, "storageGb": 512, "year": 2023, "modelNumber": "A1999" } }
+    },
+    {
+      "id": "truncated-snippet",
+      "input": { "title": "Beispiel MacBook Pro 14 Zoll", "description": "Zum Verkauf steht mein Geraet. Technische Daten: Apple M3...", "descriptionKind": "snippet" },
+      "expect": { "category": "mac", "fields": { "chip": null } }
+    },
+    {
+      "id": "several-items",
+      "input": { "title": "Beispiel MacBook Air und Mac mini M1", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "multiItem": true, "productKey": null }
+    },
+    {
+      "id": "model-year-vs-purchase-year",
+      "input": { "title": "Beispiel MacBook Pro 16 Zoll M1 Pro", "description": "Modell Ende 2021, gekauft im März 2023.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "year": 2021, "purchaseYear": 2023 } }
+    },
+    {
+      "id": "battery-not-the-rated-cycles",
+      "input": { "title": "Beispiel MacBook Air 13 Zoll M1", "description": "Batteriegesundheit 91 %, 134 Ladezyklen. Der Akku ist auf 1000 Zyklen ausgelegt.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "batteryHealthPct": 91, "batteryCycles": 134 } }
+    },
+    {
+      "id": "damage-negated",
+      "input": { "title": "Beispiel MacBook Pro 14 M2 Pro", "description": "Bildschirm frei von Streifen im Bild und Druckstellen. Am Boden keine Dellen.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "damage": null } }
+    },
+    {
+      "id": "damage-stated",
+      "input": { "title": "Beispiel MacBook Pro 14 M1 Pro, kl. Displayschaden", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "damage": ["display"] } }
+    },
+    {
+      "id": "keyboard-and-colour",
+      "input": { "title": "Beispiel MacBook Air 13 M2 8GB 256GB", "description": "Tastatur: Deutsch (QWERTZ). Farbe: Space Grau.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "keyboardLayout": "de", "colour": "space-gray" } }
+    },
+    {
+      "id": "layout-refined",
+      "input": { "title": "Beispiel MacBook Pro 16 M1 Max ENG Keyboard", "description": "Mit US Tastatur.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "keyboardLayout": "us" } }
+    },
+    {
+      "id": "condition-conflict",
+      "input": { "title": "Beispiel MacBook Air 13 M1", "description": "In sehr gutem Zustand.", "descriptionKind": "full", "attributes": { "zustand": "Gut" } },
+      "expect": { "category": "mac", "conflicts": ["condition"], "fields": { "condition": null } }
+    },
+    {
+      "id": "condition-agrees",
+      "input": { "title": "Beispiel MacBook Air 13 M1", "description": "In sehr gutem Zustand.", "descriptionKind": "full", "attributes": { "zustand": "Sehr Gut" } },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "condition": "very-good" }, "sources": { "condition": ["attributes", "description"] } }
+    },
+    {
+      "id": "marketing-capacity",
+      "input": { "title": "Beispiel Mac Studio M2 Ultra", "description": "Verbaut sind 1000GB SSD-Speicher sowie 64 GB RAM.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "ramGb": 64, "storageGb": 1024 } }
+    },
+    {
+      "id": "intel-mac",
+      "input": { "title": "Beispiel MacBook Pro 15 Zoll 2017 Intel Core i7 16GB 512GB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "productKey": "apple-macbook-pro-15-intel-i7-2017-16gb-512gb", "complete": true, "fields": { "chip": null, "cpu": "intel-i7", "year": 2017 } }
+    },
+    {
+      "id": "other-laptop",
+      "input": { "title": "Beispiel Lenovo ThinkPad 14 Zoll i5-1135G7 16GB RAM 512GB SSD", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "laptop", "productKey": "lenovo-14-intel-i5-1135g7-16gb-512gb", "complete": true, "fields": { "brand": "Lenovo", "cpu": "intel-i5-1135g7", "ramGb": 16 } }
+    },
+    {
+      "id": "other-category-is-strict",
+      "input": { "title": "Beispiel Konsole 825 GB mit 2 Controllern", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "other", "productKey": null, "fields": { "storageGb": null } }
+    },
+    {
+      "id": "m2-slot-is-not-a-chip",
+      "input": { "title": "Beispiel iMac 27 Zoll 2019", "description": "Interne M2 NVMe Erweiterung verbaut.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "chip": null, "screenInch": 27, "year": 2019 } }
+    },
+    {
+      "id": "line-kept-from-title",
+      "input": { "title": "Beispiel Mac Studio M2 Max", "description": "Das MacBook Pro auf dem Foto steht nicht zum Verkauf.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": ["line"], "fields": { "line": "mac-studio" } }
+    },
+    {
+      "id": "ram-not-offered-warning",
+      "input": { "title": "Beispiel MacBook Pro 14'' M3, 36GB, 1TB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "warnings": ["ram-not-offered"], "fields": { "chip": "M3", "ramGb": 36, "storageGb": 1024, "screenInch": 14 } }
+    },
+    {
+      "id": "lone-bare-capacity",
+      "input": { "title": "Beispiel Mac-mini M4 256GB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "complete": false, "fields": { "storageGb": 256, "ramGb": null } }
+    },
+    {
+      "id": "english-phrasing",
+      "input": { "title": "Beispiel MacBook Air 15 inch M2 8GB memory", "description": "For sale: 256 GB SSD. Compatible with M1 chargers.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "screenInch": 15, "chip": "M2", "ramGb": 8, "storageGb": 256 } }
+    },
+    {
+      "id": "long-title-is-not-cut",
+      "input": { "title": "Beispiel MacBook Air 15 Zoll M3, 16 GB RAM, 512 GB SSD, Silber", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "colour": "silver", "ramGb": 16 } }
+    },
+    {
+      "id": "title-at-the-limit-keeps-a-whole-last-word",
+      "input": { "title": "Beispiel Apple MacBook Pro 16 Zoll M3 Max 48GB 2TB SSD 40-Core GPU", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "gpuCores": 40, "chip": "M3 Max", "ramGb": 48, "storageGb": 2048 } }
+    },
+    {
+      "id": "title-at-the-limit-keeps-a-damage-word",
+      "input": { "title": "Beispiel MacBook Air 13 M2 (2022) 8GB 256GB, Tastatur DE, Displayschaden", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "damage": ["display"], "keyboardLayout": "de", "year": 2022 } }
+    },
+    {
+      "id": "snippet-cut-once",
+      "input": { "title": "Beispiel MacBook Air 13 M1", "description": "Leichte Spuren nach einem Sturz vom Tisch, technisch und optisch neuwertig...", "descriptionKind": "snippet" },
+      "expect": { "category": "mac", "fields": { "damage": ["housing"], "condition": "like-new" } }
+    },
+    {
+      "id": "very-good-is-not-good",
+      "input": { "title": "Beispiel MacBook Pro 14 M3", "description": "Selling my laptop in very good condition.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "condition": "very-good" } }
+    },
+    {
+      "id": "zustand-sehr-gut",
+      "input": { "title": "Beispiel Mac mini M2", "description": "Zustand: sehr gut. Keine Kratzer.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "conflicts": [], "fields": { "condition": "very-good" } }
+    },
+    {
+      "id": "bare-neu-in-the-title",
+      "input": { "title": "Beispiel Mac mini mit M2 Pro, 32GB, 1TB, Neu", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "condition": "new" } }
+    },
+    {
+      "id": "neu-of-a-part-is-not-the-item",
+      "input": { "title": "Beispiel MacBook Air M2, Akku neu, 8GB 256GB, neuer Lüfter", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "condition": null, "ramGb": 8 } }
+    },
+    {
+      "id": "cores-for-cpu-and-gpu",
+      "input": { "title": "Beispiel Mac mini M4 - 10-Core CPU und GPU - 16GB RAM", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "cpuCores": 10, "gpuCores": 10, "ramGb": 16 } }
+    },
+    {
+      "id": "cores-cpu-slash-gpu",
+      "input": { "title": "Beispiel iMac 24 M1 8-Core CPU/GPU 16GB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "fields": { "cpuCores": 8, "gpuCores": 8 } }
+    },
+    {
+      "id": "purchase-quarter",
+      "input": { "title": "Beispiel MacBook Pro 14 M2 Pro", "description": "Modell 2022, Rechnung ca. vom 2. Quartal 2023 vorhanden.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "year": 2022, "purchaseYear": 2023 } }
+    },
+    {
+      "id": "purchase-month-after-aus",
+      "input": { "title": "Beispiel Mac mini M4", "description": "Das Geraet ist aus Juni 2025 und laeuft ohne Probleme.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "year": null, "purchaseYear": 2025 } }
+    },
+    {
+      "id": "run-together-year",
+      "input": { "title": "Beispiel MacBook Air 13 M2", "description": "Kaufdatum: Oktober 2023Akku bei 95%.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "purchaseYear": 2023, "batteryHealthPct": 95 } }
+    },
+    {
+      "id": "colour-in-the-description",
+      "input": { "title": "Beispiel MacBook Air 13 M1", "description": "Das Geraet in Gold ist gepflegt.", "descriptionKind": "full" },
+      "expect": { "category": "mac", "fields": { "colour": "gold" } }
+    },
+    {
+      "id": "mac-and-ipad",
+      "input": { "title": "Beispiel MacBook Air M1 + iPad Pro 512GB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "multiItem": true, "productKey": null }
+    },
+    {
+      "id": "ipad-only-compared",
+      "input": { "title": "Beispiel MacBook Air M2, ideal fuer iPad-Nutzer", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "mac", "multiItem": false }
+    },
+    {
+      "id": "negation-ends-at-the-noun",
+      "input": { "title": "Beispiel Mini PC Barebone ohne SSD 8GB RAM", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "computer", "fields": { "ramGb": 8, "storageGb": null } }
+    },
+    {
+      "id": "computer-key",
+      "input": { "title": "Beispiel Beelink SER7 Mini PC Ryzen 7 7840HS 32GB 1TB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "computer", "productKey": "beelink-ser7-amd-ryzen7-7840hs-32gb-1tb", "complete": true,
+        "fields": { "brand": "Beelink", "model": "ser7", "cpu": "amd-ryzen7-7840hs", "ramGb": 32, "storageGb": 1024 } }
+    },
+    {
+      "id": "nas-drive-count",
+      "input": { "title": "Beispiel Synology DX42+ NAS mit 2x 4TB", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "computer", "fields": { "brand": "Synology", "model": "dx42+", "storageGb": null } }
+    },
+    {
+      "id": "pc-monitor-is-not-a-computer",
+      "input": { "title": "Beispiel PC Monitor 27 Zoll", "description": "", "descriptionKind": "none" },
+      "expect": { "category": "other", "productKey": null }
+    }
+  ]
+}

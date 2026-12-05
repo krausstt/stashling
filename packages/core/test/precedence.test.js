@@ -12,12 +12,12 @@ import {
 const attr = (source, value, extra = {}) =>
   makeAttr({ itemId: 'youtube:abc', key: 'topic', value, source, ...extra })
 
-test('the user always wins', () => {
+test('the user always wins [vision:core-precedence-user-wins]', () => {
   const rows = [attr('rules', 'article'), attr('cloud', 'paper'), attr('user', 'reference')]
   assert.equal(readAttr(rows, 'topic'), 'reference')
 })
 
-test('an unknown source ranks last and can never beat a known one', () => {
+test('an unknown source ranks last and can never beat a known one [vision:core-precedence-user-wins]', () => {
   assert.equal(rank('user'), 0)
   assert.ok(rank('a-plugin-from-2029') > rank(SOURCE_PRECEDENCE.at(-1)))
   assert.equal(readAttr([attr('a-plugin-from-2029', 'x'), attr('rules', 'y')], 'topic'), 'y')
@@ -25,7 +25,7 @@ test('an unknown source ranks last and can never beat a known one', () => {
   assert.equal(readAttr([attr('a-plugin-from-2029', 'x')], 'topic'), 'x')
 })
 
-test('ties break by observedAt DESC then confidence DESC, never by iteration order', () => {
+test('ties break by observedAt DESC then confidence DESC, never by iteration order [vision:core-precedence-user-wins]', () => {
   const older = attr('cloud', 'old', { observedAt: 100 })
   const newer = attr('cloud', 'new', { observedAt: 200 })
   assert.equal(readAttr([older, newer], 'topic'), 'new')
@@ -47,7 +47,7 @@ test('typed value columns keep numeric and time comparisons out of string parsin
   assert.throws(() => makeAttr({ itemId: 'i', key: 'k', value: 'x', source: 's', kind: 'num' }), /finite/)
 })
 
-test('re-running a source is idempotent — UNIQUE(itemId, key, source) is an upsert', () => {
+test('re-running a source is idempotent — UNIQUE(itemId, key, source) is an upsert [vision:core-precedence-user-wins]', () => {
   let rows = []
   rows = upsertAttrs(rows, attr('cloud', 'first', { observedAt: 1 }))
   rows = upsertAttrs(rows, attr('user', 'mine'))
@@ -57,7 +57,7 @@ test('re-running a source is idempotent — UNIQUE(itemId, key, source) is an up
   assert.equal(rows.find((r) => r.source === 'cloud').valueText, 'second')
 })
 
-test('enrichment cannot destroy curation', () => {
+test('enrichment cannot destroy curation [vision:core-precedence-user-wins]', () => {
   let rows = upsertAttrs([], attr('user', 'reference'))
   // A cloud batch runs three times and never dislodges the human.
   for (let i = 0; i < 3; i += 1) rows = upsertAttrs(rows, attr('cloud', `guess-${i}`, { observedAt: i }))
@@ -65,7 +65,7 @@ test('enrichment cannot destroy curation', () => {
   assert.ok(rows.some((r) => r.source === 'cloud'), 'the losing opinion still persists')
 })
 
-test('disagreement is inspectable, best first', () => {
+test('disagreement is inspectable, best first [vision:core-precedence-user-wins]', () => {
   const rows = [attr('rules', 'article'), attr('user', 'reference'), attr('local-model', 'paper')]
   assert.deepEqual(opinions(rows, 'topic').map((o) => [o.source, o.value]), [
     ['user', 'reference'], ['local-model', 'paper'], ['rules', 'article'],

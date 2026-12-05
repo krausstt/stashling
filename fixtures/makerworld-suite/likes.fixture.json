@@ -1,0 +1,194 @@
+[
+  {
+    "modelId": "9000001",
+    "url": "https://makerworld.com/en/models/9000001-hex-bit-caddy",
+    "title": "Hex Bit Caddy",
+    "slug": "hex-bit-caddy",
+    "author": { "uid": "510000001", "name": "Fern Makes", "handle": "fern_makes" },
+    "likeOrderIndex": 0,
+    "lists": ["likes"],
+    "scrapedAt": "2025-09-03T11:46:40.000Z",
+    "userMeta": { "printed": false, "printedAt": null, "printSource": null, "bambuTaskIds": [], "notes": "" },
+    "summary": "A caddy for hex bits.",
+    "coverUrl": "https://makerworld.bblmw.com/cover/9000001.webp",
+    "createTime": "2026-02-14T09:12:00Z",
+    "updateTime": "2026-05-02T17:40:00Z",
+    "counts": { "likes": 1919, "downloads": 3958, "prints": 742, "collections": 3866, "boosts": 86, "comments": 110 },
+    "license": "CC BY-NC 4.0",
+    "tags": ["tools", "organizer", "hex", "workshop"],
+    "categories": ["Tool Organizers", "Hobby & DIY"],
+    "a1miniCompatible": true,
+    "printableWithoutAms": true,
+    "cyberBrick": false,
+    "modelFileCount": 3,
+    "printProfiles": [
+      {
+        "profileId": "700000901", "title": "Synthetik 0.2mm, 3 Waende",
+        "rating": 5, "ratingCount": 2, "printTimeHours": 11.5, "plates": 6, "amsRequired": false,
+        "downloads": 980, "prints": 77,
+        "filamentsUsed": [
+          { "type": "PLA", "color": "#000000", "grams": 240, "meters": 80.4 },
+          { "type": "TPU", "color": "#FFFFFF", "grams": 12, "meters": 4.1 }
+        ],
+        "totalWeightGrams": 252
+      },
+      {
+        "profileId": "700000902", "title": "Fast draft",
+        "rating": null, "ratingCount": 0, "printTimeHours": 2.75, "plates": 2, "amsRequired": true,
+        "downloads": 14, "prints": 4,
+        "filamentsUsed": [ { "type": "PLA", "color": "#FF0000", "grams": 85, "meters": 27.9 } ],
+        "totalWeightGrams": 85
+      }
+    ],
+    "recommendedFilaments": [
+      { "spuName": "Bambu PLA Basic", "handle": "pla-basic", "sku": "PLA-BAS-001", "colors": ["Black", "Matte Ivory"] },
+      { "spuName": "Bambu TPU 95A", "handle": "tpu-95a", "sku": "TPU-95A-014", "colors": ["Clear"] }
+    ]
+  },
+  {
+    "modelId": "9000102",
+    "url": "https://makerworld.com/de/models/9000102-synthetik-kabelclip",
+    "title": "Synthetik Kabelclip",
+    "slug": "synthetik-kabelclip",
+    "author": { "uid": "510000002", "name": "Synthetik Werkstatt", "handle": "synthetik_werkstatt" },
+    "likeOrderIndex": 1,
+    "lists": ["likes", "collection:10000001"],
+    "scrapedAt": "2025-09-03T11:47:10.000Z",
+    "userMeta": { "printed": false, "printedAt": null, "printSource": null, "bambuTaskIds": [], "notes": "" },
+    "summary": "Synthetik: ein Clip &quot;f&uuml;r&quot; Kabel.",
+    "coverUrl": "https://makerworld.bblmw.com/cover/9000102.webp",
+    "createTime": "2025-11-01T08:00:00Z",
+    "updateTime": "2025-11-02T08:00:00Z",
+    "counts": { "likes": 12, "downloads": 40, "prints": 0, "collections": 5, "boosts": 0, "comments": 0 },
+    "license": "CC BY 4.0",
+    "tags": ["synthetik", "cable"],
+    "categories": ["Household"],
+    "a1miniCompatible": true,
+    "printableWithoutAms": true,
+    "cyberBrick": false,
+    "modelFileCount": 0,
+    "printProfiles": [
+      {
+        "profileId": "700000001", "title": "Synthetik 0.2mm",
+        "rating": null, "ratingCount": 0, "printTimeHours": 0.42, "plates": 1, "amsRequired": false,
+        "downloads": 40, "prints": 0,
+        "filamentsUsed": [ { "type": "PETG", "color": "#808080", "grams": 4.5, "meters": 1.5 } ],
+        "totalWeightGrams": 4.5
+      }
+    ],
+    "recommendedFilaments": []
+  },
+  {
+    "modelId": "9000103",
+    "url": "https://makerworld.com/en/models/9000103-synthetik-lampenschirm",
+    "title": "Synthetik Lampenschirm",
+    "slug": "synthetik-lampenschirm",
+    "author": { "uid": "510000003", "name": "Synthetik Licht", "handle": "synthetik_licht" },
+    "likeOrderIndex": null,
+    "lists": ["downloads"],
+    "scrapedAt": "2025-09-03T11:48:00.000Z",
+    "userMeta": { "printed": false, "printedAt": null, "printSource": null, "bambuTaskIds": [], "notes": "" },
+    "summary": "Synthetik: mehrfarbig, nur mit AMS.",
+    "coverUrl": "https://makerworld.bblmw.com/cover/9000103.webp",
+    "createTime": "2025-10-10T10:00:00Z",
+    "updateTime": "2025-10-12T10:00:00Z",
+    "counts": { "likes": 300, "downloads": 210, "prints": 55, "collections": 90, "boosts": 4, "comments": 17 },
+    "license": "Standard Digital File License",
+    "tags": ["synthetik", "lamp", "multicolor"],
+    "categories": ["Lighting"],
+    "a1miniCompatible": false,
+    "printableWithoutAms": false,
+    "cyberBrick": false,
+    "modelFileCount": 2,
+    "printProfiles": [
+      {
+        "profileId": "700000011", "title": "Synthetik 4 Farben",
+        "rating": 4.5, "ratingCount": 4, "printTimeHours": 9.5, "plates": 3, "amsRequired": true,
+        "downloads": 150, "prints": 40,
+        "filamentsUsed": [
+          { "type": "PLA", "color": "#FFFFFF", "grams": 120, "meters": 40.2 },
+          { "type": "PLA", "color": "#FFD700", "grams": 30, "meters": 10.1 }
+        ],
+        "totalWeightGrams": 150
+      },
+      {
+        "profileId": "700000012", "title": "Synthetik 2 Farben",
+        "rating": 3.67, "ratingCount": 3, "printTimeHours": 7.25, "plates": 2, "amsRequired": true,
+        "downloads": 60, "prints": 15,
+        "filamentsUsed": [ { "type": "PLA", "color": "#FFFFFF", "grams": 140, "meters": 46.9 } ],
+        "totalWeightGrams": 140
+      }
+    ],
+    "recommendedFilaments": [
+      { "spuName": "Bambu PLA Matte", "handle": "pla-matte", "sku": "PLA-MAT-900", "colors": ["Ivory White", "Lemon Yellow"] }
+    ]
+  },
+  {
+    "modelId": "9000104",
+    "url": "https://makerworld.com/en/models/9000104-synthetik-wandhalter",
+    "title": "Synthetik Wandhalter",
+    "slug": "synthetik-wandhalter",
+    "author": { "uid": "510000002", "name": "Synthetik Werkstatt", "handle": "synthetik_werkstatt" },
+    "likeOrderIndex": 3,
+    "lists": ["likes"],
+    "scrapedAt": "2025-09-03T11:49:00.000Z",
+    "userMeta": { "printed": false, "printedAt": null, "printSource": null, "bambuTaskIds": [], "notes": "" },
+    "summary": "",
+    "coverUrl": "https://makerworld.bblmw.com/cover/9000104.webp",
+    "createTime": "2025-07-01T07:00:00Z",
+    "updateTime": "2025-07-01T07:00:00Z",
+    "counts": { "likes": 3, "downloads": 1, "prints": 0, "collections": 0, "boosts": 0, "comments": 0 },
+    "license": "CC0",
+    "tags": [],
+    "categories": [],
+    "a1miniCompatible": false,
+    "printableWithoutAms": false,
+    "cyberBrick": false,
+    "modelFileCount": 1,
+    "printProfiles": [],
+    "recommendedFilaments": []
+  },
+  {
+    "modelId": "9000105",
+    "url": "https://makerworld.com/en/models/9000105-synthetik-greifer",
+    "title": "Synthetik Greifer",
+    "slug": "synthetik-greifer",
+    "author": { "uid": "510000004", "name": "Synthetik Robotik", "handle": "synthetik_robotik" },
+    "likeOrderIndex": 3,
+    "lists": ["likes"],
+    "scrapedAt": "2025-08-30T20:15:00.000Z",
+    "userMeta": {
+      "printed": true,
+      "printedAt": "2025-08-29T18:00:00.000Z",
+      "printSource": "manual",
+      "bambuTaskIds": ["1000000001"],
+      "notes": "Synthetik Notiz: mit 0.4er Duese drucken",
+      "buildingBlock": true,
+      "userTags": [],
+      "links": [],
+      "futureKey": { "nested": [1, null, ""], "emptyString": "" }
+    },
+    "summary": "Synthetik: ein Greifer-Modul.",
+    "coverUrl": "https://makerworld.bblmw.com/cover/9000105.webp",
+    "createTime": "2025-06-15T12:00:00Z",
+    "updateTime": "2025-06-20T12:00:00Z",
+    "counts": { "likes": 88, "downloads": 61, "prints": 20, "collections": 33, "boosts": 1, "comments": 9 },
+    "license": "CC BY-SA 4.0",
+    "tags": ["synthetik", "cyberbrick", "gripper"],
+    "categories": ["Toys & Games", "Robotics"],
+    "a1miniCompatible": true,
+    "printableWithoutAms": true,
+    "cyberBrick": true,
+    "modelFileCount": 4,
+    "printProfiles": [
+      {
+        "profileId": "700000021", "title": "Synthetik Standard",
+        "rating": 4.8, "ratingCount": 5, "printTimeHours": 2.5, "plates": 2, "amsRequired": false,
+        "downloads": 61, "prints": 20,
+        "filamentsUsed": [ { "type": "PLA", "color": "#1E90FF", "grams": 38.25, "meters": 12.8 } ],
+        "totalWeightGrams": 38.25
+      }
+    ],
+    "recommendedFilaments": []
+  }
+]

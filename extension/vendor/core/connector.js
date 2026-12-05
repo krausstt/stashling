@@ -113,6 +113,15 @@ export function validateConnector(c) {
   }
   if (typeof c.normalize !== 'function') p.push('normalize(raw, ctx) → partial Item is required')
 
+  // Optional: a connector that owns a site may say what the identity of ANY link into it is, so a
+  // link shared from elsewhere lands on the same node as the item collected from the site.
+  if (c.canonicalize !== undefined && c.canonicalize !== null && typeof c.canonicalize !== 'function') {
+    p.push('canonicalize must be a function (url) → canonical url | null, or absent')
+  }
+  if (c.userIntent !== undefined && c.userIntent !== null && typeof c.userIntent !== 'function') {
+    p.push('userIntent must be a function (raw) → object | null, or absent')
+  }
+
   if (c.deriveThumbUrl !== undefined && c.deriveThumbUrl !== null && typeof c.deriveThumbUrl !== 'function') {
     p.push('deriveThumbUrl must be a function or null')
   }

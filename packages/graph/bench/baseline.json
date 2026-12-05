@@ -1,0 +1,31 @@
+{
+  "quality": {
+    "goldenHitRate": 1,
+    "goldenFalsePositiveFree": 1,
+    "hiddenTagHitRate": 0.375,
+    "headlineThemeFree": 1,
+    "catalogCoverage": 0.6792,
+    "crossSourceShare": 0.1327
+  },
+  "timing": {
+    "build5000Ms": 2349
+  },
+  "givenUp": {
+    "pairs": 2,
+    "found": 0
+  },
+  "graphVersion": "1.5.1",
+  "corpus": "106:06a4464b",
+  "reference": {
+    "graphVersion": "1.5.0",
+    "quality": {
+      "goldenHitRate": 0.875,
+      "goldenFalsePositiveFree": 0.8571,
+      "hiddenTagHitRate": 0.375,
+      "headlineThemeFree": 0.25,
+      "catalogCoverage": 0.7547,
+      "crossSourceShare": 0.1102
+    },
+    "note": "the previous graph version on this corpus"
+  }
+}

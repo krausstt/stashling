@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The same policy the server sends as a header; this copy is what a static export has. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://i.ytimg.com data:; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- YouTube's embedded player refuses to play without knowing who embeds it. Origin only. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Stashling TV</title>
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+<main id="screen" aria-label="Stashling TV">
+  <div id="still" aria-hidden="true"></div>
+  <div id="players"></div>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div id="glass"></div>
+
+  <div id="number" class="osd" hidden></div>
+  <div id="toast" class="osd" role="status" hidden></div>
+  <div id="heart" class="osd" aria-hidden="true" hidden>♥</div>
+
+  <section id="banner" class="osd" hidden aria-live="polite">
+    <div class="ch"><span id="b-n"></span><span id="b-name"></span><span id="b-clock"></span></div>
+    <div id="b-title"></div>
+    <div class="meta"><span id="b-creator"></span><span id="b-time"></span></div>
+    <div class="bar"><div id="b-fill"></div></div>
+    <div id="b-next"></div>
+  </section>
+
+  <section id="guide" hidden aria-label="Programm">
+    <header><h1>Programm</h1><span id="g-clock"></span></header>
+    <ol id="g-list"></ol>
+    <footer>▲▼ Sender · OK einschalten · Themen-Sender: ◀ passt nicht · ▶ passt · Zurück schließen</footer>
+  </section>
+
+  <section id="off">
+    <div class="logo">Stashling&nbsp;TV</div>
+    <p id="off-msg">Lädt …</p>
+    <p class="keys">▲▼ zappen · ◀ von vorn · ▶ nächstes · OK Info · OK OK Gefällt mir · G Programm · 0–9 Sender · Leertaste Pause</p>
+  </section>
+</main>
+<script type="module" src="tv.js"></script>
+</body>
+</html>

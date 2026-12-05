@@ -27,13 +27,16 @@
  */
 
 import {
-  connectors, connectorFor, listFor, allHosts,
+  connectors, connectorFor, listFor, allHosts, forHost, openbrowsertabs,
 } from './vendor/connectors/index.js'
+import { pageFromHead } from './vendor/connectors/openbrowsertabs.js'
+import { capturePage } from './strategies/page-meta.js'
 import { createItem, mergeItems, toJsonl } from './vendor/core/index.js'
 import * as store from './store.js'
 import * as perms from './permissions.js'
 import { capture } from './strategies/dom-active-tab.js'
-import { importInterchange, importSavedPage, looksLikeInterchange } from './strategies/file-import.js'
+import { importInterchange, importSavedPage, looksLikeInterchange, looksLikeObtExport } from './strategies/file-import.js'
+import { selectForDetail, runDetailFetch, nextQueue } from './strategies/detail-fetch.js'
 
 if (!globalThis.browser) globalThis.browser = chrome
 
@@ -163,6 +166,10 @@ async function collect({ tabId, url, connectorId, listId }) {
       stoppedBecause: page.stoppedBecause,
       rowsSeen: page.rowsSeen,
       problems,
+      // Exactly which items this capture saw, in page order. A host that knows a capture was
+      // COMPLETE can then say what left the list — which nothing can say from the store alone,
+      // because `lists` is a set union and an item never stops being "in" a list there.
+      ids: items.map((i) => i.id),
     }
   } catch (err) {
     await beat({ running: false, phase: 'error', lastError: err?.message ?? String(err) })
@@ -200,18 +207,114 @@ async function importFile({ text, name, force, connectorId, url }) {
     return { ...result, kind: 'interchange', name }
   }
 
-  const parsed = importSavedPage(text, { now: Date.now(), connectorId, url })
+  // An openbrowsertabs export names no URL and no connector; it is recognised by its shape.
+  const forced = connectorId ?? (looksLikeObtExport(text) ? 'openbrowsertabs' : undefined)
+  const parsed = importSavedPage(text, { now: Date.now(), connectorId: forced, url })
   if (!parsed.ok) return parsed
-  const written = await store.upsertItems(parsed.items, { mergeItems, writer: 'connector' })
+  // 'import' when the file carries the human's own answers (an openbrowsertabs reaction or note),
+  // because only the import writer may bring user keys into an item that already exists.
+  const written = await store.upsertItems(parsed.items, { mergeItems, writer: parsed.writer ?? 'connector' })
   await store.bumpGeneration()
   return { ...parsed, ...written, kind: 'saved-page', name }
 }
 
+// ── detail fetch ──────────────────────────────────────────────────────────────
+
+/**
+ * Fetch detail pages for items this connector already holds. See strategies/detail-fetch.js.
+ *
+ * Shares the run lock with `collect`: both are the store's single writer, and an enrichment
+ * merging while a collect merges is the import-during-collect race in another coat.
+ *
+ * @param {object} msg
+ * @param {string} msg.connectorId
+ * @param {number} [msg.budget]  at most this many fetches; defaults to the connector's own
+ * @param {boolean} [msg.dryRun] report what WOULD be fetched, fetch nothing
+ */
+async function enrich({ connectorId, budget, dryRun = false } = {}) {
+  const connector = connectors.find((c) => c.id === connectorId)
+  if (!connector) return { ok: false, reason: 'no-connector', connectorId }
+  const detail = connector.acquisition?.detail
+  if (!detail || detail.strategy !== 'detail-fetch') {
+    return { ok: false, reason: 'no-detail-strategy', connectorId }
+  }
+
+  const origins = connector.hosts ?? []
+  if (!(await perms.has(origins))) {
+    return { ok: false, reason: 'needs-permission', origins, connector: connector.id }
+  }
+
+  const existing = await store.readStatus()
+  if (store.isRunLive(existing)) return { ok: false, reason: 'already-running', status: existing }
+
+  const now = Date.now()
+  const mine = (await store.readItems()).filter((i) => i.source === connector.id)
+  const queueKey = `detail-queue:${connector.id}`
+  const queue = await store.getMeta(queueKey, {})
+  const picks = selectForDetail(mine, queue, detail, now, budget)
+
+  if (dryRun || picks.length === 0) {
+    return { ok: true, connector: connector.id, dryRun, held: mine.length, selected: picks.length,
+      ids: picks.map((p) => p.id) }
+  }
+
+  await store.resetStatus()
+  await beat({ running: true, phase: 'enriching', connectorId: connector.id, total: picks.length, done: 0, lastError: null })
+  await startKeepalive()
+  try {
+    const run = await runDetailFetch(connector, picks, {
+      onProgress: ({ done }) => beat({ done }),
+    })
+
+    const items = run.partials.map((p) => createItem(p))
+    const written = items.length
+      ? await store.upsertItems(items, { mergeItems, writer: 'connector' })
+      : { added: 0, merged: 0 }
+    await store.setMeta(queueKey, nextQueue(queue, run.results))
+    if (items.length) await store.bumpGeneration()
+
+    const count = (pred) => run.results.filter(pred).length
+    const summary = {
+      ok: true,
+      connector: connector.id,
+      selected: picks.length,
+      attempted: run.results.length,
+      success: count((r) => r.outcome === 'success'),
+      gone: count((r) => r.state === 'gone'),
+      terminal: count((r) => r.outcome === 'terminal' && r.state !== 'gone'),
+      retryable: count((r) => r.outcome === 'retryable'),
+      written: items.length,
+      merged: written?.merged ?? 0,
+      stoppedBecause: run.stoppedBecause,
+      ms: run.ms,
+      // Capped: the status record is re-read and re-written on every heartbeat.
+      failures: run.results.filter((r) => r.outcome !== 'success' && r.state !== 'gone').slice(0, 10)
+        .map((r) => ({ id: r.id, status: r.status, outcome: r.outcome, error: r.error ?? null })),
+    }
+    await beat({ running: false, phase: 'done', done: run.results.length, lastError: null })
+    return summary
+  } catch (err) {
+    await beat({ running: false, phase: 'error', lastError: err?.message ?? String(err) })
+    return { ok: false, reason: 'failed', error: err?.message ?? String(err) }
+  } finally {
+    await stopKeepalive()
+  }
+}
+
 // ── export ────────────────────────────────────────────────────────────────────
 
-async function exportAll({ source } = {}) {
+/**
+ * @param {object} [msg]
+ * @param {string} [msg.source] one connector's items only
+ * @param {boolean} [msg.slim]  leave out `raw`. For a host that reads the collection after every
+ *   sweep: MakerWorld's raw is the ~53 KB design object, so a full export of a 733-model Likes
+ *   list is tens of megabytes across the DevTools socket every half hour. A slim export is NOT a
+ *   backup — it cannot be re-shredded by a newer parser — and must never be the only one kept.
+ */
+async function exportAll({ source, slim = false } = {}) {
   const all = await store.readItems()
-  const items = source ? all.filter((i) => i.source === source) : all
+  const picked = source ? all.filter((i) => i.source === source) : all
+  const items = slim ? picked.map(({ raw: _raw, ...rest }) => ({ ...rest, raw: null })) : picked
   const keep = new Set(items.map((i) => i.id))
   const attrs = (await store.readAttrs()).filter((a) => keep.has(a.itemId))
   let lineage = await store.getMeta('lineage', null)
@@ -225,9 +328,41 @@ async function exportAll({ source } = {}) {
     text: toJsonl({
       items,
       attrs,
-      meta: { generation: await store.readGeneration(), exportedAt: Date.now(), lineage },
+      meta: {
+        generation: await store.readGeneration(), exportedAt: Date.now(), lineage,
+        // `toJsonl` passes only known meta keys through, plus whatever is under `extra`.
+        ...(slim ? { extra: { slim: true } } : {}),
+      },
     }),
     count: items.length,
+  }
+}
+
+// ── one page, saved by hand ───────────────────────────────────────────────────
+
+/**
+ * "Diese Seite merken": any http(s) page, as a saved link (openbrowsertabs, list `saved`), with
+ * what its head says about it and the human's optional "why". The click that opened the popup
+ * is the permission (`activeTab`); nothing is fetched, the page is read as the human sees it.
+ * A page that cannot be read (a PDF viewer, a store page) is still saved with its address and
+ * title.
+ */
+async function savePage({ tabId, url, title = '', note = '' }) {
+  if (!/^https?:\/\//i.test(String(url ?? ''))) return { ok: false, reason: 'not-a-web-page' }
+  const head = Number.isInteger(tabId) ? await capturePage(tabId) : null
+  const at = Date.now()
+  // The address the tab had when the popup asked, not one the page claims (a canonical link may
+  // point anywhere); the head only describes it.
+  const raw = pageFromHead({ ...(head ?? {}), url, title: head?.title || title }, { note, capturedAt: at })
+  const partial = openbrowsertabs.normalize(raw, { capturedAt: at })
+  const { partial: hosted, writer } = forHost(openbrowsertabs, raw, partial)
+  const item = createItem(hosted)
+  const written = await store.upsertItems([item], { mergeItems, writer })
+  await store.bumpGeneration()
+  return {
+    ok: true, id: item.id, title: item.title, read: Boolean(head),
+    added: written?.added ?? 0, merged: written?.merged ?? 0,
+    hasPicture: Boolean(item.thumb?.url), hasNote: Boolean(hosted.user?.note),
   }
 }
 
@@ -263,6 +398,8 @@ const HANDLERS = {
   },
 
   collect,
+  savePage,
+  enrich,
   importFile,
   exportAll,
   clearAll: () => store.clearAll().then(() => ({ ok: true })),

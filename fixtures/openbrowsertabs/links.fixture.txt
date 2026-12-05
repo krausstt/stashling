@@ -1,0 +1,8 @@
+SYNTHETIC. A pasted list of links, the way openbrowsertabs receives a shared .txt file.
+
+1. https://www.Example.COM/Some/Path/?utm_source=x&utm_medium=y&id=42.
+2. https://github.com/synthorg/klipper-macros, and also
+3. https://github.com/synthorg/klipper-macros/ (same repo, trailing slash)
+4. https://www.google.com/url?q=https%3A%2F%2Fwww.example.org%2Fnews%2Fstory%3Fid%3D7&sa=D;
+not a link: www.example.net/no-scheme
+5. https://rezepte.example.de/apfel-zimt-kuchen-mit-streuseln

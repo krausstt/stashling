@@ -63,7 +63,7 @@ test('list ids map WL and LL to names and everything else per playlist', () => {
 
 // ── scope-then-extract ────────────────────────────────────────────────────────
 
-test('SCOPE-THEN-EXTRACT: page-wide ids leak, row-scoped ids do not', () => {
+test('SCOPE-THEN-EXTRACT: page-wide ids leak, row-scoped ids do not [vision:yt-scope-then-extract]', () => {
   // The real page holds 639 unique watch?v= ids but only 582 real rows. The fixture reproduces
   // that shape with decoy anchors and a leftover ytInitialData blob outside every row element.
   const pageWide = new Set([...html.matchAll(/watch\?v=([A-Za-z0-9_-]{11})/g)].map((m) => m[1]))
@@ -75,7 +75,7 @@ test('SCOPE-THEN-EXTRACT: page-wide ids leak, row-scoped ids do not', () => {
   assert.ok(pageWide.has('decoy000001'), 'a page-wide scan does pick the decoys up')
 })
 
-test('chunk count is driven by the open tag, not the CSS scope token', () => {
+test('chunk count is driven by the open tag, not the CSS scope token [vision:yt-scope-then-extract]', () => {
   // On the real page the bare substring appears 12,804 times as a class token but only 582 times
   // as an open tag. Counting the substring overstates the row count by ~22x.
   const openTags = (html.match(/<ytd-playlist-video-renderer/g) ?? []).length
@@ -84,7 +84,7 @@ test('chunk count is driven by the open tag, not the CSS scope token', () => {
   assert.ok(substring > openTags, 'the fixture reproduces the class-token noise')
 })
 
-test('a chunk ENDS at its own closing tag — the last row does not run to EOF', async () => {
+test('a chunk ENDS at its own closing tag — the last row does not run to EOF [vision:yt-scope-then-extract]', async () => {
   // The split-based chunker gave the last chunk everything to end-of-document. Measured on this
   // fixture: 3,784 chars against ~2,800 for its siblings, carrying the decoy ids, the
   // ytInitialData blob and </html>. On the real 582-row page that is a 1.8 MB blob attached to
@@ -140,13 +140,13 @@ test('parseCompactNumber returns null for junk, never a finite 0', async () => {
 
 // ── coverage ──────────────────────────────────────────────────────────────────
 
-test('COVERAGE: id, title and index are 100%', () => {
+test('COVERAGE: id, title and index are 100% [vision:yt-synthetic-coverage]', () => {
   assert.equal(coverage((r) => /^[A-Za-z0-9_-]{11}$/.test(r.videoId ?? '')), 100)
   assert.equal(coverage((r) => Boolean(r.title)), 100)
   assert.equal(coverage((r) => Number.isFinite(r.index)), 100)
 })
 
-test('COVERAGE: duration and views are 100% on rows that have them', () => {
+test('COVERAGE: duration and views are 100% on rows that have them [vision:yt-synthetic-coverage]', () => {
   // The two placeholder rows carry no metadata line and no thumbnail overlay at all — that is
   // what a removed video looks like, so they are excluded from the denominator rather than
   // counted as extraction failures.
@@ -157,7 +157,52 @@ test('COVERAGE: duration and views are 100% on rows that have them', () => {
   assert.equal(raws.length - playable.length, 2, 'the fixture carries exactly 2 placeholder rows')
 })
 
-test('COVERAGE: byline degrades exactly as measured — and it is NOT a tombstone', () => {
+test('COVERAGE: the 2026-10 layout, a view count with no unit word, still reads as views [vision:yt-synthetic-coverage]', () => {
+  // On a real 636-row page every view count had lost its "views": the connector read 0%.
+  const rows = parseList(readFileSync(fileURLToPath(new URL('../../../fixtures/youtube/watch-later-2026-10.fixture.html', import.meta.url)), 'utf8'))
+  assert.deepEqual(rows.map((r) => r.views), [612000, 1200000, 15000])
+  assert.deepEqual(rows.map((r) => r.publishedText), ['2 months ago', '3 years ago', '5 days ago'], 'the age is not mistaken for a count')
+  // The guard the unit word existed for still holds: a span that is not ONLY a number is not views.
+  const aged = parseList(readFileSync(fileURLToPath(new URL('../../../fixtures/youtube/watch-later-2026-10.fixture.html', import.meta.url)), 'utf8')
+    .replace('<span>612K</span>', '<span>2 months</span>'))
+  assert.equal(aged[0].views, null)
+})
+
+test('COVERAGE: a row whose time overlay never rendered still has its length, from the end of an aria-label [vision:yt-synthetic-coverage]', async () => {
+  // Live capture 2026-11-14: the last 190 of 655 rows had no overlay (never on screen); all
+  // spoke their length at the end of an aria-label.
+  const { parseTrailingDuration } = await import('../src/youtube.js')
+  assert.equal(parseTrailingDuration('Ein Titel von Kanal 1.234 Aufrufe vor 2 Jahren 9 Minuten'), 540)
+  assert.equal(parseTrailingDuration('A title by Channel 5 views 1 hour, 2 minutes, 3 seconds'), 3723)
+  assert.equal(parseTrailingDuration('Titel 1 Stunde und 5 Minuten'), 3900)
+  assert.equal(parseTrailingDuration('In 5 Minuten zum Regal von Kanal vor 2 Jahren'), null, 'a length inside the title is not the video\'s')
+  assert.equal(parseTrailingDuration('Live von Kanal vor 5 Minuten'), null, 'an upload age is not a length')
+  assert.equal(parseTrailingDuration('5 minutes ago'), null)
+  assert.equal(parseTrailingDuration(''), null)
+  const row = '<ytd-playlist-video-renderer><a id="video-title" href="/watch?v=abcdefghijk&amp;list=WL&amp;index=1" '
+    + 'title="Regal bauen" aria-label="Regal bauen von Werkbank 1.234 Aufrufe vor 2 Jahren 12 Minuten, 5 Sekunden">Regal bauen</a></ytd-playlist-video-renderer>'
+  const [r] = parseList(row)
+  assert.deepEqual([r.videoId, r.durationSec, r.durationText], ['abcdefghijk', 725, null])
+})
+
+test('COVERAGE: a German YouTube — "573.023", "1,2 Mio.", "2 Mrd." — reads as views [vision:yt-synthetic-coverage]', async () => {
+  // The owner's live session renders German: 237/653 rows were "#,# Mio." and read 0 before.
+  const { parseCompactNumber } = await import('../src/_shared/html.js')
+  assert.equal(parseCompactNumber('573.023'), 573023)
+  assert.equal(parseCompactNumber('1,2 Mio.'), 1200000)
+  assert.equal(parseCompactNumber('1,2&nbsp;Mio.'), 1200000)
+  assert.equal(parseCompactNumber('2 Mrd. Aufrufe'), 2000000000, '"Mrd." is not "M"')
+  assert.equal(parseCompactNumber('12 Tsd.'), 12000)
+  const html = readFileSync(fileURLToPath(new URL('../../../fixtures/youtube/watch-later-2026-10.fixture.html', import.meta.url)), 'utf8')
+    .replace('<span>612K</span>', '<span>573.023</span>')
+    .replace('<span>1.2M</span>', '<span>1,2&nbsp;Mio.</span>')
+    .replace('2 months ago', 'vor 2&nbsp;Monaten')
+  const rows = parseList(html)
+  assert.deepEqual(rows.slice(0, 2).map((r) => r.views), [573023, 1200000])
+  assert.equal(parseList(html.replace('<span>573.023</span>', '<span>vor 2 Jahren</span>'))[0].views, null, 'a German age is not a count')
+})
+
+test('COVERAGE: byline degrades exactly as measured — and it is NOT a tombstone [vision:yt-synthetic-coverage]', () => {
   const playable = raws.filter((r) => !r.unavailable)
   const noName = playable.filter((r) => !r.channelName)
   const noUrl = playable.filter((r) => !r.channelUrl)
@@ -207,11 +252,12 @@ test('TRAP 3: #attributed-channel-name is present in every row and always empty'
   }
 })
 
-test('the duration table has three independent anchors and they agree', () => {
-  // All three were at 100% on the real page. If YouTube drops one, the next must already work.
+test('the duration table has four independent anchors and they agree', () => {
+  // All were at 100% on the real page. If YouTube drops one, the next must already work. The
+  // fourth (the length spoken at the end of an aria-label) is what a row without its overlay has.
   const row = html.split('<ytd-playlist-video-renderer')[1]
   const got = SELECTORS.duration.map((c) => c.get('<ytd-playlist-video-renderer' + row))
-  assert.equal(got.filter(Boolean).length, 3, 'all three candidates resolve on a normal row')
+  assert.equal(got.filter(Boolean).length, 4, 'all four candidates resolve on a normal row')
   for (const g of got) assert.equal(g.sec, 1938, '32:18 and "32 minutes, 18 seconds" agree')
 })
 
@@ -225,7 +271,7 @@ test('the channel lookup is scoped first, or it reads the duration span', () => 
 
 // ── ordering ──────────────────────────────────────────────────────────────────
 
-test('ORDER IS A HINT, NOT A SEQUENCE: gaps and duplicates are normal', () => {
+test('ORDER IS A HINT, NOT A SEQUENCE: gaps and duplicates are normal [vision:yt-order-is-hint]', () => {
   // Measured on the real page: ordinals 400 and 415 are absent, and 499 and 500 each appear
   // twice, one of them out of document order. That is YouTube's own numbering — the row reading
   // 401 also carries href="…&index=401". A virtualized list re-renders and its ordinals drift.
@@ -250,7 +296,7 @@ test('parseList returns failures rather than filtering them out', () => {
 
 // ── liveness ──────────────────────────────────────────────────────────────────
 
-test('placeholder titles are tombstones with evidence, no probe needed', () => {
+test('placeholder titles are tombstones with evidence, no probe needed [vision:yt-placeholder-tombstone]', () => {
   const priv = byId.get('vidHHHHHHHH')
   const del = byId.get('vidIIIIIIII')
   assert.equal(priv.liveness.state, 'gone')
@@ -263,7 +309,7 @@ test('placeholder titles are tombstones with evidence, no probe needed', () => {
   assert.equal(yt.liveness.probe, null, 'the list itself tells us; no network round trip')
 })
 
-test('every other row is live', () => {
+test('every other row is live [vision:yt-placeholder-tombstone]', () => {
   const live = items.filter((i) => i.liveness.state === 'live')
   assert.equal(live.length, items.length - 2)
 })

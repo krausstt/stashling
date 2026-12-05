@@ -1,0 +1,13 @@
+{
+  "name": "@stashling/graph",
+  "version": "0.1.0",
+  "description": "The knowledge graph over a Stashling collection: typed, explained edges derived from item facets; related items, clusters, triage, discovery and an offline quality benchmark. Pure, deterministic, no dependencies, no model required.",
+  "license": "MPL-2.0",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src"],
+  "sideEffects": false,
+  "engines": { "node": ">=20.6.0" },
+  "scripts": { "test": "node --test test/*.test.js" }
+}

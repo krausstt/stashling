@@ -1,0 +1,1387 @@
+{
+ "schema": 1,
+ "note": "SYNTHETIC. Stashling kleinanzeigen Items (slim export shape) and box change-log events, every value invented. Read by packages/connectors/test/kleinanzeigen-market.test.js. See README.md.",
+ "now": 1761886400000,
+ "since": 1761794600000,
+ "items": [
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000001",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000001",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000001-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000001",
+   "title": "Synthetik Laptop 14 M1 8GB RAM 256GB SSD",
+   "summary": "Zustand sehr gut, OVP vorhanden, 134 Ladezyklen",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 90000,
+    "oldPriceCents": 95000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208001000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": true,
+    "saleState": "active",
+    "negotiable": true,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000002",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000002",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000002-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000002",
+   "title": "Synthetik Laptop 16 M3 Max 32GB RAM 1TB",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 150000,
+    "distanceKm": 3
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208002000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte (3 km)",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte",
+    "attributes": {
+     "zustand": "Gut"
+    }
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000003",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000003",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000003-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000003",
+   "title": "Synthetik Notebook M2 Pro 16GB",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 110000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208003000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "reserved",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000004",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000004",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000004-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000004",
+   "title": "Synthetik Laptop 13 defekt Bastler",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 0
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208004000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": true,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000005",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000005",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000005-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000005",
+   "title": "Synthetik Laptop 15 M1",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 70000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208005000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "gone",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "deleted",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000006",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000006",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000006-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000006",
+   "title": "Synthetik Laptop 14 M2",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 95000,
+    "oldPriceCents": 100000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208006000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "unlisted",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000011",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000011",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000011-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000011",
+   "title": "Synthetik Prusa 3D-Drucker",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 19000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208007000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": true,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000012",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000012",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000012-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000012",
+   "title": "Synthetik Prusa 3D-Drucker ohne Haube",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 18000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208008000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000013",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000013",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000013-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000013",
+   "title": "Synthetik Prusa 3D-Drucker Druckplatte Effektplatte",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 900,
+    "oldPriceCents": 1200
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208009000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000014",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000014",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000014-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000014",
+   "title": "Synthetik Prusa 3D-Drucker Effektplatte",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 1000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208010000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000021",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000021",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000021-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000021",
+   "title": "Synthetik Drohne mit 2 Akkus und Fernbedienung",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 30000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208011000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000022",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000022",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000022-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000022",
+   "title": "Synthetik Drohne Fly More Combo",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 40000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208012000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000023",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000023",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000023-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000023",
+   "title": "Synthetik Drohne",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 25000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208013000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000024",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000024",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000024-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000024",
+   "title": "Synthetik Drohne Mini",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 20000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208014000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "unknown",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000031",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000031",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000031-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000031",
+   "title": "Synthetik Wokpfanne Gusseisen",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 2500
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208015000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000032",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000032",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000032-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000032",
+   "title": "Synthetik Zeltheringe Alu 20 Stück",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 800
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208016000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000033",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000033",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000033-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000033",
+   "title": "Synthetik Gartenschlauch 20m",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 1500
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208017000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000034",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000034",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000034-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000034",
+   "title": "Synthetik Objektiv Festbrennweite 50mm",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 12000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208018000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000035",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000035",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000035-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000035",
+   "title": "Synthetik Smartphone 128 GB",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "watchlist"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 30000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208019000,
+    "lastSeenAt": 1760936000000,
+    "capturedAt": 1760936000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1760936000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1760936000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000041",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000041",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000041-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000041",
+   "title": "Synthetik Tisch Eiche 120x80",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 12000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208020000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000042",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000042",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000042-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000042",
+   "title": "Synthetik Tisch Eiche massiv",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 14000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208021000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000043",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000043",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000043-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000043",
+   "title": "Synthetik Tisch Buche",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 10000,
+    "oldPriceCents": 13000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208022000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000044",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000044",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000044-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000044",
+   "title": "Synthetik Tisch Eiche hell",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 9000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208023000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "gone",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "deleted",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000045",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000045",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000045-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000045",
+   "title": "Synthetik Tisch Kiefer",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 11000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208024000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "gone",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "deleted",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000046",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000046",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000046-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000046",
+   "title": "Synthetik Tisch Eiche geölt",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 9500
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208025000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "reserved",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000047",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000047",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000047-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000047",
+   "title": "Synthetik Tisch zu verschenken",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 0
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208026000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "gone",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": true,
+    "shipping": false,
+    "saleState": "deleted",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000048",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000048",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000048-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000048",
+   "title": "Synthetik Tisch Nussbaum",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 8000
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208027000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "unknown",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "kleinanzeigen:1000000049",
+   "source": "kleinanzeigen",
+   "sourceId": "1000000049",
+   "kind": "listing",
+   "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik/1000000049-1-1",
+   "canonicalUrl": "https://www.kleinanzeigen.de/s-anzeige/1000000049",
+   "title": "Synthetik Tischbein Adapter",
+   "summary": "",
+   "byline": null,
+   "thumb": null,
+   "lists": [
+    "search:10115/synthetik-tisch/k0l3331r12"
+   ],
+   "order": {},
+   "tags": [],
+   "categories": [],
+   "metrics": {
+    "priceCents": 1500
+   },
+   "times": {
+    "publishedAt": null,
+    "firstSeenAt": 1759208028000,
+    "lastSeenAt": 1761800000000,
+    "capturedAt": 1761800000000
+   },
+   "sightings": 1,
+   "liveness": {
+    "state": "live",
+    "checkedAt": 1761800000000
+   },
+   "membership": {
+    "state": "listed",
+    "checkedAt": 1761800000000
+   },
+   "ext": {
+    "giveaway": false,
+    "shipping": false,
+    "saleState": "active",
+    "negotiable": false,
+    "locationText": "10115 Berlin - Mitte",
+    "postalCode": "10115",
+    "place": "Berlin - Mitte"
+   },
+   "user": {}
+  },
+  {
+   "type": "item",
+   "id": "youtube:synthetik01",
+   "source": "youtube",
+   "sourceId": "synthetik01",
+   "kind": "video",
+   "title": "Synthetik Laptop Test",
+   "lists": [
+    "watch-later"
+   ],
+   "metrics": {},
+   "times": {
+    "firstSeenAt": 1761800000000,
+    "lastSeenAt": 1761800000000
+   }
+  }
+ ],
+ "events": [
+  {
+   "at": 1761796400000,
+   "id": "kleinanzeigen:1000000002",
+   "kind": "metric",
+   "key": "priceCents",
+   "from": 160000,
+   "to": 150000
+  },
+  {
+   "at": 1761792800000,
+   "id": "kleinanzeigen:1000000005",
+   "kind": "metric",
+   "key": "priceCents",
+   "from": 75000,
+   "to": 70000
+  },
+  {
+   "at": 1761789200000,
+   "id": "kleinanzeigen:1000000023",
+   "kind": "metric",
+   "key": "priceCents",
+   "from": 30000,
+   "to": 24000
+  },
+  {
+   "at": 1761796400000,
+   "id": "kleinanzeigen:1000000023",
+   "kind": "metric",
+   "key": "priceCents",
+   "from": 24000,
+   "to": 25000
+  },
+  {
+   "at": 1761796400000,
+   "id": "kleinanzeigen:1000000014",
+   "kind": "metric",
+   "key": "priceCents",
+   "from": 1200,
+   "to": 1000
+  },
+  {
+   "at": 1761796400000,
+   "id": "kleinanzeigen:1000000001",
+   "kind": "sale",
+   "from": "reserved",
+   "to": "active"
+  }
+ ]
+}

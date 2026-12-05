@@ -1,0 +1,81 @@
+/* Stashling TV — a television from about 2010: black glass, a blue banner, big white digits. */
+:root {
+  --ink: #f4f6fb;
+  --dim: #b9c2d6;
+  --bar-a: #0b2a6b;
+  --bar-b: #123f9c;
+  --accent: #ffd23f;
+  --glass: rgba(6, 12, 28, .86);
+  --u: clamp(10px, 1.5vw, 28px);   /* one unit scales with the screen: readable from a sofa */
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #000; color: var(--ink); overflow: hidden;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: var(--u); }
+#screen { position: fixed; inset: 0; background: #000; }
+
+#still, #players, #players iframe, #snow, #glass { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+#still { background: #000 center / contain no-repeat; opacity: .55; }
+#players iframe { opacity: 0; pointer-events: none; background: #000; }
+#players iframe.on { opacity: 1; }
+#snow { display: none; image-rendering: pixelated; }
+#snow.on { display: block; }
+/* The glass keeps the pointer (and so the keyboard focus) on this page, not inside a player. */
+#glass { background: transparent; }
+body.reach #glass { display: none; }
+body.reach #players iframe.on { pointer-events: auto; }
+
+.osd { position: absolute; text-shadow: 0 .1em .3em rgba(0, 0, 0, .8); }
+#number { top: 4%; right: 5%; font-size: 5em; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); letter-spacing: .04em; }
+#toast { top: 6%; left: 5%; max-width: 60%; padding: .6em 1em; background: var(--glass); border-left: .3em solid var(--accent); font-size: 1.1em; }
+
+#banner { left: 4%; right: 4%; bottom: 5%; padding: 1em 1.4em 1.1em;
+  background: linear-gradient(180deg, var(--bar-b), var(--bar-a)); border-top: .18em solid #5c8dff;
+  border-radius: .3em; box-shadow: 0 .6em 2em rgba(0, 0, 0, .6); }
+#banner .ch { display: flex; align-items: baseline; gap: .8em; font-size: 1.05em; color: var(--dim); }
+#b-n { font-size: 1.9em; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; min-width: 1.6em; }
+#b-name { font-weight: 600; color: var(--ink); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#b-clock { font-variant-numeric: tabular-nums; }
+#b-title { margin-top: .25em; font-size: 1.55em; font-weight: 600; line-height: 1.2;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#banner .meta { display: flex; justify-content: space-between; gap: 1em; margin-top: .35em; color: var(--dim); font-variant-numeric: tabular-nums; }
+#banner .bar { height: .35em; margin-top: .5em; background: rgba(255, 255, 255, .22); border-radius: .2em; overflow: hidden; }
+#b-fill { height: 100%; width: 0; background: var(--accent); }
+#b-next { margin-top: .5em; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#guide { position: absolute; inset: 5% 6%; display: flex; flex-direction: column; background: var(--glass);
+  border: .12em solid #3b63c9; border-radius: .4em; }
+#guide[hidden], #off[hidden] { display: none; }
+#guide header { display: flex; justify-content: space-between; align-items: baseline; padding: .7em 1.2em; background: linear-gradient(180deg, var(--bar-b), var(--bar-a)); }
+#guide h1 { margin: 0; font-size: 1.4em; }
+#g-clock { font-variant-numeric: tabular-nums; color: var(--dim); }
+#g-list { flex: 1; margin: 0; padding: .3em 0; list-style: none; overflow: hidden auto; scrollbar-width: none; }
+.gvote { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gvote.up { color: #6fdc8c; }
+.gvote.down { color: #ff7a7a; }
+#g-list li { display: grid; grid-template-columns: 3.2em minmax(8em, 16em) 1fr auto auto; gap: 1em; align-items: baseline; padding: .42em 1.2em; }
+#g-list li.sel { background: #1d4fc4; }
+#g-list li.cur .gn { color: var(--accent); }
+.gn { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.gname { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gnow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.gleft { color: var(--dim); font-variant-numeric: tabular-nums; }
+#guide footer { padding: .5em 1.2em; color: var(--dim); border-top: .08em solid rgba(255, 255, 255, .15); font-size: .9em; }
+
+#off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em;
+  background: radial-gradient(ellipse at center, #10224f 0%, #050912 70%); text-align: center; padding: 2em; }
+#off .logo { font-size: 3.6em; font-weight: 700; letter-spacing: .02em; }
+#off-msg { font-size: 1.4em; margin: 0; }
+#off .keys { color: var(--dim); margin: 0; font-size: .95em; }
+
+#heart { top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 12em; line-height: 1; color: #ff3b5c; pointer-events: none; }
+#heart.off { color: var(--dim); }
+#heart.pop { animation: heart-pop 1.1s ease-out forwards; }
+#heart.off { animation: heart-pop 1.1s ease-out forwards; }
+@keyframes heart-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.4); }
+  20% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+  40% { transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) { #snow { display: none !important; } #heart.pop, #heart.off { animation: none; } }

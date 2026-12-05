@@ -14,10 +14,13 @@ which phase is next and why.
 git status -sb       # staged work may be someone else's unfinished change — do not sweep it up
 npm run check        # vendor sync + extension check + fixtures + the whole suite; installs nothing
 npm run ui           # the extension UI harness (no browser needed)
+npm run vision       # every module's promises against the tests that prove them
 ```
 
 `npm run check` is what CI runs. If it is not green before you start, find out why before you
-change anything.
+change anything. How a change goes round the loop — promise, failing test, fix, measure,
+ratchet — is [`docs/SDLC.md`](docs/SDLC.md); what each module promises is
+[`docs/VISION.md`](docs/VISION.md).
 
 ## Rules that are not negotiable
 
@@ -41,6 +44,13 @@ change anything.
 
 Pushing, archiving or renaming a repository, accepting an ADR, changing the licence or the
 name, or deciding any of the open contract questions in the worklog.
+
+## Working in a cloud session
+
+Read [`docs/HANDOVER.md` §7](docs/HANDOVER.md#7-moving-this-work-to-a-cloud-session) first: which
+branches must be pushed before a cloud session can see them, the sibling repositories to clone
+as oracles, the git identity to set, and what never reaches the cloud (real saved pages, the
+M720q, the logged-in Chrome). On Linux the Windows notes below do not apply.
 
 ## This machine
 

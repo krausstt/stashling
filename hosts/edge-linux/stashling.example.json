@@ -3,18 +3,19 @@
     "Copied to /etc/stashling/stashling.json by bootstrap.sh. Edit that copy, not this one.",
     "",
     "minRows is the most important field here and the only one you cannot guess. It is the",
-    "number below which a capture is treated as TRUNCATED rather than complete. It exists",
-    "because the characteristic failure of this whole design is silent: if the collection tab",
-    "is not the visible, active tab, a virtualized list materialises only its first screenful,",
-    "the row count stops growing, and the capture reports settled:true having collected maybe",
-    "7% of your list. Nothing errors. It merges cleanly into the store and looks like a quiet",
-    "day. So: run one sweep by hand, see how many rows it reports, and set minRows a little",
-    "under that. Re-check it when your list grows.",
+    "number below which a capture is treated as TRUNCATED rather than complete, checked against",
+    "both the rows the page rendered and the items the parser kept. It exists because the",
+    "characteristic failure of this whole design is silent: a capture can report success having",
+    "collected a fraction of your list. So: run one sweep by hand, see how many rows it reports,",
+    "and set minRows a little under that. Re-check it when your list grows or shrinks a lot.",
     "",
-    "There is no entry URL in the connector itself. A connector declares match(url) and",
-    "instanceId(url) -- predicates that RECOGNISE a list page -- and nothing that says where",
-    "the page lives, because until now a human was always already on it. Hence this file.",
-    "MakerWorld URLs contain your own handle, so they could not be hard-coded anyway."
+    "enabled:false is a real switch. Targets below that need YOUR details (your MakerWorld handle,",
+    "your own search) ship disabled; fill them in, then set enabled to true.",
+    "",
+    "fullSnapshot:true says 'this page shows the WHOLE list at once'. Only such a target may record",
+    "that something LEFT the list. True for the Merkliste. False for MakerWorld Likes (an infinite",
+    "scroll the box deliberately does not scroll unattended) and for searches (one page of results",
+    "is not all of them; whether a vanished ad was sold is what the status checks find out)."
   ],
 
   "profileDir": "__PROFILE__",
@@ -31,22 +32,93 @@
 
   "targets": [
     {
-      "name": "youtube-watch-later",
-      "url": "https://www.youtube.com/playlist?list=WL",
-      "minRows": 1
+      "_what": "Kleinanzeigen Merkliste — the watchdog. Prices, reservations and ended ads, every sweep.",
+      "name": "kleinanzeigen-merkliste",
+      "url": "https://www.kleinanzeigen.de/m-merkliste.html",
+      "minRows": 1,
+      "fullSnapshot": true
     },
     {
-      "name": "youtube-liked",
-      "url": "https://www.youtube.com/playlist?list=LL",
-      "minRows": 1
+      "_what": [
+        "A saved search for something you might SELL — the price level. Make one target per thing.",
+        "Run the search on kleinanzeigen.de in the VNC Chrome with your location and radius, copy",
+        "the URL from the address bar (it looks like /s-10115/retro-kappe/k0l3331r20), put it",
+        "here, give the target a name, and enable it. Pages 2 and 3 of the same search are separate",
+        "targets with /seite:2/ in the path; they file into the same list."
+      ],
+      "name": "kleinanzeigen-verkaufen-beispiel",
+      "url": "https://www.kleinanzeigen.de/s-DEIN-SUCHBEGRIFF/k0",
+      "minRows": 1,
+      "enabled": false
     },
     {
-      "_disabled_until": "you replace YOUR-HANDLE below, then move this out of _readme order",
+      "_what": [
+        "MakerWorld Likes. Replace YOUR-HANDLE with your own @handle, then enable it.",
+        "Each sweep reads what the page renders without scrolling, which on a 2400-pixel-tall screen",
+        "is your newest likes; new likes appear at the top, so that is what an interval needs. For",
+        "the one-time backfill of everything older, see GUIDE.md: scroll the page once by hand over",
+        "VNC and press the Stashling button. Details for each model then arrive 20 per sweep."
+      ],
       "name": "makerworld-likes",
       "url": "https://makerworld.com/en/@YOUR-HANDLE/likes",
-      "minRows": 1
+      "minRows": 1,
+      "fullSnapshot": false,
+      "enabled": false
+    },
+    {
+      "_what": "YouTube Watch Later. Not part of the first test run; enable it when you want it.",
+      "name": "youtube-watch-later",
+      "url": "https://www.youtube.com/playlist?list=WL",
+      "minRows": 1,
+      "fullSnapshot": true,
+      "enabled": false
     }
   ],
+
+  "_enrich": [
+    "Detail fetches after the captures, one entry per connector. Pace and budget are each",
+    "connector's own: MakerWorld fetches each liked model ONCE, 20 per sweep; Kleinanzeigen checks",
+    "at about one request a second, at most 25 per sweep, and only ads no list has shown in the",
+    "last 6 hours — the ones that dropped off, where 'gone' most likely means sold. Ads still on",
+    "your Merkliste cost no requests at all: their tile already says what the page would."
+  ],
+  "enrich": [
+    { "connectorId": "kleinanzeigen" },
+    { "connectorId": "makerworld" }
+  ],
+
+  "_outputs": [
+    "Written after every sweep. latestFile is the slim export the explorer reads (no raw — the",
+    "nightly export keeps that). historyDir holds what changed, which is the price history.",
+    "thumbsDir caches pictures, at most thumbsPerSweep new ones per sweep."
+  ],
+  "latestFile": "__HOME__/exports/latest.jsonl",
+  "historyDir": "__HOME__/history",
+  "thumbsDir": "__HOME__/thumbs",
+  "thumbsPerSweep": 40,
+
+  "_graph": [
+    "The knowledge graph, rebuilt after every sweep into graphFile for the explorer's 'Entdecken'",
+    "view and each item's 'Verbindungen'. Derived and disposable: delete it and the next sweep",
+    "writes it again. graphDir is where bootstrap installs @stashling/graph."
+  ],
+  "graphFile": "__HOME__/graph/graph.json",
+  "graphDir": "__GRAPH__",
+
+  "_market": [
+    "The Kleinanzeigen market, rebuilt after every sweep into marketFile: product groups, deal",
+    "scores, price ratings and price-drop alerts for the explorer. Derived and disposable.",
+    "marketRulesFile is YOUR product taxonomy (ordered rules; format: EXAMPLE_RULES in",
+    "packages/connectors/src/plugins/kleinanzeigen-market.js). It is tuned on your own watchlist,",
+    "so keep it here on the box, e.g. /etc/stashling/market-rules.json, and never commit it.",
+    "null uses the generic example rules. marketAnchorsFile is optional too: { groupKey: euros },",
+    "your own market anchor per group. marketLocationId null learns it from your saved searches."
+  ],
+  "marketFile": "__HOME__/market/market.json",
+  "marketRulesFile": null,
+  "marketAnchorsFile": null,
+  "marketRadiusKm": 12,
+  "marketLocationId": null,
 
   "_politeness": [
     "A randomised gap between targets. The capture already randomises its own scroll intervals",
@@ -61,23 +133,28 @@
     "collectTimeoutMs must stay under the MV3 service worker's five-minute-per-request ceiling",
     "plus the time to parse and store. Beyond that Chrome kills the handler mid-run and tells",
     "the caller nothing. YouTube's connector scrolls for at most 120s (autoScroll.maxMs), so",
-    "eight minutes is generous; if you raise maxMs, re-check this."
+    "eight minutes is generous; if you raise maxMs, re-check this. An enrich run stops itself",
+    "after three minutes for the same reason."
   ],
   "pageLoadTimeoutMs": 60000,
   "collectTimeoutMs": 480000,
+  "enrichTimeoutMs": 300000,
 
   "_blocked": [
     "If the final URL after redirects matches any of these, the sweep stops for that target and",
     "reports needs-human instead of collecting a login wall. These are regexes, case-insensitive.",
-    "Leave the defaults unless a platform moves its sign-in path."
+    "Leave the defaults unless a platform moves its sign-in path. A path word must be a whole",
+    "segment, so a saved search called 'login-tisch' is not mistaken for a login wall."
   ],
   "blockedUrlPatterns": [
     "accounts\\.google\\.com",
     "consent\\.(youtube|google)\\.",
     "/sorry/",
-    "/signin\\b",
-    "/login\\b",
-    "/challenge\\b",
-    "/captcha\\b"
+    "/sign-?in(?=[/?#.]|$)",
+    "/login(?=[/?#.]|$)",
+    "einloggen",
+    "login\\.kleinanzeigen\\.de",
+    "/challenge(?=[/?#.]|$)",
+    "/captcha(?=[/?#.]|$)"
   ]
 }

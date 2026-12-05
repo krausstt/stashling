@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "source": "kleinanzeigen-specs",
+  "note": "SYNTHETIC. Invented Kleinanzeigen ad texts, one per extraction rule or trap of packages/connectors/src/plugins/kleinanzeigen-specs.js, with the expected fields. Read by packages/connectors/test/kleinanzeigen-specs.test.js. No real listing text enters the repository; see README.md.",
+  "files": [
+    {
+      "path": "cases.fixture.json",
+      "role": "committed",
+      "bytes": 15348,
+      "sha256": "350191abf92cbfeb7d9faab6a647bd5f80a799a0aae739a1014c4caca924a1a1",
+      "describes": "Ads (title, description and its kind, attributes) covering labelled and unlabelled RAM/SSD, chip tiers, Intel and non-Apple laptops, compatibility/comparison/extras phrases, ranges, negations, foreign storage, truncation, purchase vs model year, battery, damage, layout, colour, condition conflicts, multi-item titles, cut titles and snippets, and mini PCs and NAS. README.md lists each case.",
+      "regenerate": "Hand-authored. Edit directly; keep every text invented and every title starting with \"Beispiel\", then node scripts/fixtures.mjs --update after nulling bytes/sha256."
+    }
+  ]
+}

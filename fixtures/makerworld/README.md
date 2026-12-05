@@ -41,7 +41,7 @@ on them.
 
 Resolves through `props.pageProps.design`. Encodes:
 
-- **`prediction` is SECONDS.** 49,536 → 13.76 h. Read as minutes it yields a plausible 826-hour
+- **`prediction` is SECONDS.** 47,520 → 13.2 h. Read as minutes it yields a plausible 792-hour
   print that nothing downstream can detect. The unit lives in the key name (`printTimeHours`).
 - one **rated** profile (`ratingCount` 2) and one **unrated** (`ratingCount` 0), so `rating` must
   be `null` rather than 0 — "nobody rated it" is not "everybody hated it"

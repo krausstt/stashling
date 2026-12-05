@@ -1,0 +1,217 @@
+{
+  "ads": {
+    "9000000001": {
+      "id": "9000000001",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-drucker-x-pro/9000000001-168-3331",
+      "title": "Synthetik Drucker X Pro mit Zubehör",
+      "price": 800,
+      "negotiable": true,
+      "shipping": true,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Verkaufe meinen Testdrucker mit viel Zubehör...",
+      "description": "Verkaufe meinen Testdrucker mit viel Zubehör. Läuft einwandfrei.",
+      "attributes": { "zustand": "Sehr Gut", "art": "3D-Drucker" },
+      "status": "active",
+      "saved": true,
+      "firstSeen": 1761800000000,
+      "lastSeen": 1762400000000,
+      "lastChecked": 1762300000000,
+      "priceHistory": [
+        { "price": 900, "ts": 1761800000000 },
+        { "price": 850, "ts": 1762000000000 },
+        { "price": 800, "ts": 1762200000000 }
+      ]
+    },
+    "9000000002": {
+      "id": "9000000002",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-konsole-5/9000000002-279-3331",
+      "title": "Synthetik Konsole 5",
+      "price": 475,
+      "oldPrice": 490,
+      "negotiable": true,
+      "shipping": false,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Konsole mit zwei Controllern...",
+      "status": "active",
+      "saved": true,
+      "firstSeen": 1761800000000,
+      "lastSeen": 1762400000000,
+      "priceHistory": [
+        { "price": 490, "ts": 1761800000000 },
+        { "price": 475, "ts": 1762100000000 }
+      ]
+    },
+    "9000000003": {
+      "id": "9000000003",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-kamera-alpha/9000000003-245-3331",
+      "title": "Synthetik Kamera Alpha",
+      "price": 630,
+      "negotiable": false,
+      "shipping": true,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Kamera mit Objektiv...",
+      "status": "deleted",
+      "saved": true,
+      "endedAt": 1762100000000,
+      "firstSeen": 1761800000000,
+      "lastSeen": 1762400000000,
+      "priceHistory": [ { "price": 630, "ts": 1761800000000 } ]
+    },
+    "9000000004": {
+      "id": "9000000004",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-lautsprecher-go/9000000004-172-3331",
+      "title": "Synthetik Lautsprecher Go",
+      "price": 120,
+      "negotiable": false,
+      "shipping": true,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Lautsprecher, kaum benutzt...",
+      "status": "reserved",
+      "saved": true,
+      "unlisted": true,
+      "endedAt": 1762000000000,
+      "firstSeen": 1761800000000,
+      "lastSeen": 1762000000000,
+      "priceHistory": [ { "price": 120, "ts": 1761800000000 } ]
+    },
+    "9000000005": {
+      "id": "9000000005",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-regal/9000000005-88-3331",
+      "title": "Synthetik Regal",
+      "price": 0,
+      "negotiable": false,
+      "shipping": false,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Regal zu verschenken, nur Abholung.",
+      "status": "active",
+      "saved": true,
+      "firstSeen": 1761900000000,
+      "lastSeen": 1762400000000,
+      "priceHistory": [ { "price": 0, "ts": 1761900000000 } ]
+    },
+    "9000000006": {
+      "id": "9000000006",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-stuhl/9000000006-88-3331",
+      "title": "Synthetik Stuhl",
+      "negotiable": true,
+      "shipping": false,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Preis: 50 € VB",
+      "status": "active",
+      "saved": true,
+      "firstSeen": 1761900000000,
+      "lastSeen": 1762400000000,
+      "priceHistory": []
+    },
+    "9000000007": {
+      "id": "9000000007",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-lampe/9000000007-88-3331",
+      "title": "Synthetik Lampe",
+      "price": 35,
+      "negotiable": false,
+      "shipping": true,
+      "locationText": "10115 Mitte",
+      "descriptionSnippet": "Lampe, funktioniert.",
+      "status": "deleted",
+      "saved": true,
+      "unlisted": true,
+      "endedAt": 1761950000000,
+      "firstSeen": 1761950000000,
+      "lastSeen": 1761950000000,
+      "priceHistory": [ { "price": 35, "ts": 1761950000000 } ]
+    },
+    "9000000008": {
+      "id": "9000000008",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-kappe-grau/9000000008-156-3331",
+      "title": "Synthetik Kappe Grau",
+      "price": 20,
+      "negotiable": false,
+      "shipping": true,
+      "locationText": "10115  Berlin-&#8203;Mitte -​ Tiergarten-&#8203Synth ",
+      "descriptionSnippet": "Kappe in Grau, verstellbar.",
+      "status": "active",
+      "saved": true,
+      "firstSeen": 1762000000000,
+      "lastSeen": 1762400000000,
+      "priceHistory": [ { "price": 20, "ts": 1762000000000 } ]
+    },
+    "9000000009": {
+      "id": "9000000010",
+      "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-kaputt/9000000010-1-3331",
+      "title": "Synthetik Datensatz mit falschem Schlüssel",
+      "price": 5,
+      "status": "active",
+      "saved": true,
+      "firstSeen": 1762000000000,
+      "lastSeen": 1762000000000,
+      "priceHistory": []
+    }
+  },
+  "settings": {
+    "lastSeenRadius": 10,
+    "locationId": "3331",
+    "locationName": "Berlin - Mitte",
+    "radiusKm": 20,
+    "samplePath": "/s-10115/synthetik/k0l3331r20"
+  },
+  "watches": {
+    "w-synth-1": {
+      "id": "w-synth-1",
+      "name": "Synthetik Kappe",
+      "keywords": "Synthetik Kappe",
+      "local": true,
+      "nationwide": true,
+      "createdAt": 1761990000000,
+      "lastScanAt": 1762400000000,
+      "listings": {
+        "9000000008": {
+          "id": "9000000008",
+          "title": "Synthetik Kappe Grau",
+          "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-kappe-grau/9000000008-156-3331",
+          "price": 20,
+          "shipping": true,
+          "status": "active",
+          "firstSeenAt": 1761995000000,
+          "lastSeenAt": 1762400000000
+        },
+        "9000000101": {
+          "id": "9000000101",
+          "title": "Synthetik Kappe Blau",
+          "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-kappe-blau/9000000101-156-3331",
+          "price": 25,
+          "shipping": false,
+          "status": "ended",
+          "endedAt": 1762300000000,
+          "endedPrice": 22,
+          "endedHow": "deleted",
+          "firstSeenAt": 1761995000000,
+          "lastSeenAt": 1762200000000
+        }
+      }
+    },
+    "w-synth-2": {
+      "id": "w-synth-2",
+      "name": "Synthetik Tisch bundesweit",
+      "keywords": "Synthetik Tisch Eiche",
+      "local": false,
+      "nationwide": true,
+      "createdAt": 1761990000000,
+      "lastScanAt": 1762400000000,
+      "listings": {
+        "9000000102": {
+          "id": "9000000102",
+          "title": "Synthetik Tisch Eiche massiv",
+          "url": "https://www.kleinanzeigen.de/s-anzeige/synthetik-tisch-eiche/9000000102-88-3331",
+          "price": 150,
+          "shipping": false,
+          "status": "ended",
+          "endedAt": 1762300000000,
+          "endedPrice": 140,
+          "endedHow": "reserved",
+          "firstSeenAt": 1761995000000,
+          "lastSeenAt": 1762200000000
+        }
+      }
+    }
+  }
+}

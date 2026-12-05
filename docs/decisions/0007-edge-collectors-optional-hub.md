@@ -151,7 +151,8 @@ one that survives its own vendor.
 
 **Deferred, and blocked on this being accepted:** what the hub is actually built with, its
 storage engine, and whether the connector registry ships as npm packages, a Zotero-style synced
-repository, or an adblock-style checksummed manifest. Those belong in ADR-0008 once there is a
+repository, or an adblock-style checksummed manifest. Those belong in a later ADR (written here
+as "ADR-0008" when accepted; that number has since gone to the knowledge graph) once there is a
 hub to put them in.
 
 ## Status of the evidence
@@ -161,7 +162,7 @@ policy on remote code) are recorded with sources in `ACQUISITION-STRATEGIES.md` 
 The comparisons to Karakeep, ArchiveBox, linkding, Wallabag, Omnivore and Zotero come from a
 verified prior-art sweep during the project's design phase and are summarised in `BLOG.md` and
 ADR-0002; **a second sweep specifically covering how each of those handles login-protected
-content was scoped and not completed**, and should run before ADR-0008. The one thing it would
+content was scoped and not completed**, and should run before the hub ADR. The one thing it would
 most usefully settle is what Karakeep's v0.32 decision to embed SingleFile in the extension —
 rather than crawl server-side — implies for the boundary drawn here, because on the face of it
 it is the same conclusion reached independently.

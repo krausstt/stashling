@@ -118,6 +118,8 @@ async function refreshStats() {
 
 async function init() {
   tab = await activeTab()
+  // Any web page can be kept as a link, whether or not a connector knows its site.
+  show('save', /^https?:\/\//i.test(tab?.url ?? ''))
   described = await send('describeTab', { url: tab?.url })
   renderTab(described)
   renderStatus(await send('status'))
@@ -164,6 +166,27 @@ $('export').addEventListener('click', async () => {
   const url = URL.createObjectURL(new Blob([result.text], { type: 'application/x-ndjson' }))
   await browser.downloads.download({ url, filename: result.filename, saveAs: true })
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
+})
+
+$('save-page').addEventListener('click', async () => {
+  $('save-page').disabled = true
+  $('save-result').textContent = 'Wird gemerkt …'
+  try {
+    const r = await send('savePage', { tabId: tab?.id, url: tab?.url, title: tab?.title ?? '', note: $('save-note').value })
+    if (!r?.ok) {
+      $('save-result').textContent = r?.error ?? (r?.reason === 'not-a-web-page' ? 'Nur Webseiten lassen sich merken.' : 'Konnte nicht gemerkt werden.')
+      $('save-page').disabled = false
+      return
+    }
+    const what = [r.hasPicture ? 'mit Bild' : 'ohne Bild', r.hasNote ? 'mit deinem Warum' : null].filter(Boolean).join(', ')
+    $('save-result').textContent = `${r.added ? 'Gemerkt' : 'War schon gemerkt — aktualisiert'} (${what}).`
+      + (r.read ? '' : ' Die Seite ließ sich nicht lesen; Adresse und Titel sind gemerkt.')
+    $('save-page').textContent = 'Gemerkt ✓'
+    refreshStats()
+  } catch (err) {
+    $('save-result').textContent = `Konnte nicht gemerkt werden: ${err?.message ?? err}`
+    $('save-page').disabled = false
+  }
 })
 
 $('open-collection').addEventListener('click', () => browser.runtime.openOptionsPage())

@@ -19,6 +19,7 @@
  */
 
 import { createItem, LIVENESS_STATES } from '../../core/src/index.js'
+import { loadRegistry } from './registry.js'
 
 /** Meta tags live in `<head>`; scanning 12 MB of body markup for them is pure waste. */
 const HEAD_BUDGET = 262144
@@ -60,9 +61,14 @@ export function sniffUrl(html) {
  * @param {string} html
  * @param {object} ctx  `{ url, list, listId, now, strategy, file }` — passed to the connector
  *                      verbatim, plus a per-row `index`
- * @returns {{items:Array, rawCount:number, problems:Array<{index:number, message:string}>}}
+ * @returns {Promise<{items:Array, rawCount:number, problems:Array<{index:number, message:string}>,
+ *   writer:'import'|'connector'}>}  `writer` is 'import' when any row carried the human's answers
  */
-export function runConnector(connector, html, ctx = {}) {
+export async function runConnector(connector, html, ctx = {}) {
+  // The host rule the extension applies too (owner identity for links, the human's answers as
+  // an import), taken from the registry so the two hosts share one implementation. Loaded lazily
+  // like every other registry use here; see registry.js for why it is never a static import.
+  const { forHost } = await loadRegistry()
   const problems = []
   let raws
   try {
@@ -79,20 +85,23 @@ export function runConnector(connector, html, ctx = {}) {
   }
 
   const items = []
+  let carriesIntent = false
   raws.forEach((raw, index) => {
     try {
-      const partial = connector.normalize(raw, { ...ctx, index })
-      if (!partial) {
+      const normalized = connector.normalize(raw, { ...ctx, index })
+      if (!normalized) {
         problems.push({ index, message: 'normalize returned nothing' })
         return
       }
+      const { partial, writer } = forHost(connector, raw, normalized)
+      if (writer === 'import') carriesIntent = true
       items.push(finish(createItem(partial), connector, raw, { ...ctx, index }))
     } catch (err) {
       problems.push({ index, message: `${err.name}: ${err.message}` })
     }
   })
 
-  return { items, rawCount: raws.length, problems }
+  return { items, rawCount: raws.length, problems, writer: carriesIntent ? 'import' : 'connector' }
 }
 
 /**
