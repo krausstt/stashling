@@ -26,15 +26,30 @@ const html = readFileSync(FIXTURE, 'utf8')
 const WL = 'https://www.youtube.com/playlist?list=WL'
 const YT_ORIGIN = 'https://*.youtube.com/*'
 
+const FULL_PAGE = Object.freeze({
+  html, url: WL, title: 'Watch later', rowsSeen: 12,
+  settled: true, stoppedBecause: 'settled', scrolledMs: 10,
+})
+// What the next capture returns. Tests that need a different page set it and restore it.
+let page = FULL_PAGE
+
 const idb = installIndexedDB()
 installBrowser({
   tabUrl: WL,
   grantedOrigins: [YT_ORIGIN],
-  executeScript: async () => ({
-    html, url: WL, title: 'Watch later', rowsSeen: 12,
-    settled: true, stoppedBecause: 'settled', scrolledMs: 10,
-  }),
+  executeScript: async () => ({ ...page }),
 })
+
+/** The fixture with its first `n` rows removed, as a page that settled on fewer rows. */
+function pageWithoutFirst(n, over = {}) {
+  let h = html
+  for (let i = 0; i < n; i += 1) {
+    const start = h.indexOf('<ytd-playlist-video-renderer')
+    const end = h.indexOf('</ytd-playlist-video-renderer>', start) + '</ytd-playlist-video-renderer>'.length
+    h = h.slice(0, start) + h.slice(end)
+  }
+  return { ...FULL_PAGE, html: h, rowsSeen: 12 - n, ...over }
+}
 
 // sw.js registers its message listener at import time, so the globals must exist first.
 const store = await import('../store.js')
@@ -363,4 +378,147 @@ test('stats counts what the collection page shows', async () => {
   assert.equal(s.gone, 2)
   assert.equal(s.bySource.youtube, 12)
   assert.ok(s.generation >= 1)
+})
+
+// ── the disappearance sweep (folded in from actually-watch-later) ─────────────
+
+test('two COMPLETE re-collects that miss a row mark it unlisted, and keep it', async () => {
+  await fresh()
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = pageWithoutFirst(1)
+  try {
+    const first = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+    assert.equal(first.sweep.complete, true)
+    assert.equal(first.sweep.unlisted, 0, 'one settled run is not enough evidence')
+    assert.equal(first.sweep.suspects, 1)
+    assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+
+    const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+    assert.equal(r.ok, true)
+    assert.equal(r.sweep.complete, true)
+    assert.equal(r.sweep.unlisted, 1)
+
+    const stored = await store.readItems()
+    assert.equal(stored.length, 12, 'nothing is deleted: the row becomes a dated record')
+    const gone = stored.filter((i) => i.membership.state === 'unlisted')
+    assert.equal(gone.length, 1)
+    assert.equal(gone[0].sourceId, 'vidAAAAAAAA')
+    assert.ok(gone[0].membership.checkedAt > 0, 'with the time it was first observed missing')
+  } finally { page = FULL_PAGE }
+})
+
+test('a row that comes back is re-listed and counted as returned', async () => {
+  await fresh()
+  page = FULL_PAGE
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = pageWithoutFirst(1)
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = FULL_PAGE
+  const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  assert.equal(r.sweep.returned, 1)
+  assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+})
+
+test('a row the connector cannot read makes the run incomplete, not a tombstone', async () => {
+  // Review finding on PR #4: a null `normalize` was dropped without a problem, the run judged
+  // complete, and the stored item for that row was marked unlisted.
+  await fresh()
+  page = FULL_PAGE
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  const start = html.indexOf('<ytd-playlist-video-renderer')
+  const end = html.indexOf('</ytd-playlist-video-renderer>', start)
+  const row = html.slice(start, end)
+  const id = /v=([A-Za-z0-9_-]{11})/.exec(row)[1]
+  page = { ...FULL_PAGE, html: html.slice(0, start) + row.split(id).join('') + html.slice(end) }
+  try {
+    for (let i = 0; i < 2; i += 1) {
+      const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+      assert.equal(r.sweep.complete, false)
+      assert.equal(r.sweep.incompleteBecause, 'parse-problems')
+      assert.ok(r.problems.some((p) => /normalize returned nothing/.test(p.message)))
+    }
+    assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+  } finally { page = FULL_PAGE }
+})
+
+test('a complete collect of one source never unlists another source\'s items in a same-named list', async () => {
+  // Review finding on PR #4: YouTube and another connector both call a list `likes`.
+  await fresh()
+  const { createItem, mergeItems } = await import('../vendor/core/index.js')
+  const other = Array.from({ length: 5 }, (_, i) => createItem({
+    source: 'othersite', sourceId: String(1000 + i), kind: 'thing', url: `https://other.example/${1000 + i}`,
+    lists: ['likes'], membership: { state: 'listed', checkedAt: 1 },
+  }))
+  await store.upsertItems(other, { mergeItems })
+  const LL = 'https://www.youtube.com/playlist?list=LL'
+  page = { ...FULL_PAGE, url: LL }
+  try {
+    for (let i = 0; i < 2; i += 1) {
+      const r = await send('collect', { tabId: 1, url: LL, connectorId: 'youtube' })
+      assert.equal(r.sweep.complete, true)
+      assert.equal(r.sweep.unlisted, 0)
+      assert.equal(r.sweep.unseen, 0, 'the other source is not even counted')
+    }
+    const theirs = (await store.readItems()).filter((i) => i.source === 'othersite')
+    assert.ok(theirs.every((i) => i.membership.state === 'listed'))
+  } finally { page = FULL_PAGE }
+})
+
+test('a run that hit its scroll DEADLINE accuses nothing', async () => {
+  await fresh()
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = pageWithoutFirst(3, { settled: false, stoppedBecause: 'deadline' })
+  try {
+    const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+    assert.equal(r.sweep.complete, false)
+    assert.equal(r.sweep.incompleteBecause, 'not-settled')
+    assert.equal(r.sweep.skipped, 'incomplete')
+    assert.equal(r.sweep.unseen, 3)
+    assert.equal((await store.readItems()).filter((i) => i.membership.state === 'unlisted').length, 0)
+  } finally { page = FULL_PAGE }
+})
+
+test('a settled run below the operator\'s minRows accuses nothing (the background-tab case)', async () => {
+  // A background tab settles at a fraction of the list and reports success. The edge driver
+  // passes minRows for exactly this; the sweep must honour it, not only the driver's report.
+  await fresh()
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = pageWithoutFirst(2)
+  try {
+    const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube', minRows: 12 })
+    assert.equal(r.sweep.incompleteBecause, 'below-min-rows')
+    assert.equal(r.sweep.unlisted, 0)
+  } finally { page = FULL_PAGE }
+})
+
+test('importing an old saved page never unlists and never re-lists', async () => {
+  await fresh()
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = pageWithoutFirst(1)
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  page = FULL_PAGE
+  // The old full page, imported today, still contains the row that has since left the list.
+  await send('importFile', { text: html, name: 'old.html', connectorId: 'youtube', url: WL })
+  const gone = (await store.readItems()).filter((i) => i.membership.state === 'unlisted')
+  assert.equal(gone.length, 1, 'an import is not an observation made today')
+})
+
+test('every collect reports coverage, and a field that collapsed is named', async () => {
+  await fresh()
+  const first = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+  assert.equal(first.coverage.total, 12)
+  assert.equal(first.coverage.baseline, false, 'a first run has nothing to compare with')
+  assert.deepEqual(first.coverage.drops, [])
+
+  // A "redesign": the view-count line changes its wording, so `metrics.views` stops parsing.
+  page = { ...FULL_PAGE, html: html.replace(/ views\b/g, ' Aufrufe') }
+  try {
+    const r = await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
+    assert.equal(r.coverage.baseline, true)
+    const views = r.coverage.drops.find((d) => d.field === 'metrics.views')
+    assert.ok(views, `expected a metrics.views drop, got ${JSON.stringify(r.coverage.drops)}`)
+    assert.ok(views.after < views.before)
+  } finally { page = FULL_PAGE }
 })

@@ -96,7 +96,11 @@ export function importSavedPage(html, opts = {}) {
   raws.forEach((raw, index) => {
     try {
       const partial = connector.normalize(raw, { ...ctx, index })
-      if (partial) items.push(createItem(partial))
+      // A saved page is not an observation made NOW: it may be months old. Connectors stamp
+      // `membership: listed` at capture time, which here is import time, and the merge's
+      // newest-checkedAt rule would then re-list an item a real sweep had since marked
+      // unlisted. Strip the stamp; membership from an import can only ever be the default.
+      if (partial) items.push(createItem({ ...partial, membership: undefined }))
     } catch (err) {
       problems.push({ index, message: err?.message ?? String(err) })
     }
