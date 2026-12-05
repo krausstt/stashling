@@ -181,8 +181,9 @@ markup is exactly what connector maintainers need to hear about.
 
 Node is pinned by `NODE_VERSION` at the top of `bootstrap.sh` (26.x, the Active LTS line,
 supported to 2029-04-30). When the pin moves, or a Node security release appears at
-<https://nodejs.org/en/blog/vulnerability>, re-run bootstrap; it is idempotent and only the Node
-step does anything new:
+<https://nodejs.org/en/blog/vulnerability>, re-run bootstrap. It is idempotent, but it is not
+Node-only: it also replaces `/opt/stashling/extension` and `/opt/stashling/driver` with this
+checkout's copies, underneath the running Chrome:
 
 ```bash
 git pull                                              # picks up a bumped pin, or:
@@ -190,11 +191,20 @@ sudo NODE_VERSION=26.x.y ./hosts/edge-linux/bootstrap.sh
 sudo ./hosts/edge-linux/doctor.sh                     # WARNs if node is behind the pin
 ```
 
-The sweep is a oneshot per timer tick, so the next tick runs the new Node; nothing needs a
-restart. The previous version stays in `/opt/node-<old>`. To roll back:
+The sweep is a oneshot per timer tick, so the next tick runs the new Node with no restart. The
+extension is different: Chrome keeps running the code it loaded, and a service worker that wakes
+later can pick up new files next to old ones. If the `git pull` changed anything under
+`extension/`, reload it once in `chrome://extensions` over VNC (or
+`sudo systemctl restart stashling-chrome`).
+
+The previous Node stays in `/opt/node-<old>`. To roll back, and to make the rollback survive the
+next bootstrap run (which otherwise reinstalls the pin, because the rolled-back Node is older than
+it):
 
 ```bash
 sudo ln -sfn /opt/node-<old> /opt/node
+# and from then on, until the problem is fixed:
+sudo NODE_VERSION=<old> ./hosts/edge-linux/bootstrap.sh
 ```
 
 Bootstrap never downgrades: if the box already runs a Node newer than the pin, it says so and
