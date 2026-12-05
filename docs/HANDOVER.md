@@ -15,7 +15,7 @@ the command that re-checks it. Run §2 before you trust §1.
 |---|---|
 | `main` | `e1f1cec`, equal to `origin/main`, CI green on Node 20.x and 22.x |
 | Open PR | **[#2](https://github.com/krausstt/stashling/pull/2)** `edge-linux-provisioning` — CI green on both Node versions, **including the first-ever `shellcheck` run**; mergeable. **Waiting for the owner to merge** (an automated merge was refused as "merge without review", correctly) |
-| Tests | **197** on `main`; **207** with PR #2 (driver tests 14 → 24) |
+| Tests | **257** on `main` once PR #4 is merged (207 before it) |
 | ADR-0007 | **accepted** by the owner, 2026-10-30 — phase 2 is done |
 
 **Until PR #2 is merged, `main` does not contain the provisioning scripts, `GUIDE.md`, or the
@@ -81,7 +81,7 @@ git fetch origin && git status -sb          # ahead by N? anything staged?
 git log --oneline origin/main..main         # the unpushed commits
 gh pr list                                  # is PR #2 still open?
 npm run check                               # everything below in one go — what CI runs
-node --test                                 # expect 197 on main, 207 once PR #2 is merged
+node --test                                 # expect 257 once PR #4 is merged
 node scripts/sync-extension.mjs --check     # vendored copies match packages/
 node scripts/check-extension.mjs            # manifest, imports, permissions, facet coverage
 node scripts/fixtures.mjs                   # fixture checksums

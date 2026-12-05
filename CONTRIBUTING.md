@@ -17,7 +17,7 @@ Node 24 or newer (the edge box runs 26).
 ## The full check
 
 ```bash
-node --test                              # 207 tests
+node --test                              # 257 tests
 node scripts/sync-extension.mjs --check  # vendored extension code matches packages/
 node scripts/check-extension.mjs         # manifest, imports, permissions
 node scripts/fixtures.mjs                # fixture checksums
