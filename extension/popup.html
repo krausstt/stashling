@@ -14,6 +14,14 @@
     <button id="open-collection" class="link" type="button">Your collection &rsaquo;</button>
   </header>
 
+  <section id="save" class="card" hidden>
+    <textarea id="save-note" rows="2" maxlength="280" placeholder="Warum? (optional)" aria-label="Warum du diese Seite merkst (optional)"></textarea>
+    <button id="save-page" class="primary big" type="button">Diese Seite merken</button>
+    <p class="muted small" id="save-result" aria-live="polite"></p>
+    <p class="muted small">Liest Adresse, Titel und was die Seite über sich selbst angibt (Vorschaubild,
+      Beschreibung, Preis) — nicht ihren Text. Bleibt auf diesem Rechner.</p>
+  </section>
+
   <section id="tab-state" class="card" hidden>
     <div class="row">
       <span class="badge" id="connector-id"></span>
@@ -37,8 +45,9 @@
   </section>
 
   <section id="unsupported" class="card" hidden>
-    <h2>No connector for this page</h2>
-    <p class="muted">Open one of the list pages a bundled connector understands.</p>
+    <h2>No list on this page</h2>
+    <p class="muted">“Diese Seite merken” keeps it as a link. To collect a whole list, open one a
+      bundled connector understands:</p>
     <ul id="supported-list" class="muted small"></ul>
   </section>
 

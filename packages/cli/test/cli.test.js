@@ -83,11 +83,11 @@ test('a missing file is a usage error, not a crash', async () => {
   assert.match(stderr, /cannot read interchange file/)
 })
 
-test('connectors lists what is bundled, and as JSON', async () => {
+test('connectors lists what is bundled, and as JSON [vision:obt-registered-statically]', async () => {
   const { code, stdout } = await cli('connectors', '--json')
   assert.equal(code, EXIT.OK)
   const described = JSON.parse(stdout)
-  assert.deepEqual(described.map((c) => c.id).sort(), ['makerworld', 'youtube'])
+  assert.deepEqual(described.map((c) => c.id).sort(), ['kleinanzeigen', 'makerworld', 'openbrowsertabs', 'youtube'])
   assert.equal(described.find((c) => c.id === 'youtube').strategy, 'dom-active-tab')
 })
 
@@ -129,9 +129,38 @@ test('parse --jsonl writes an interchange file that parses back', async () => {
   assert.equal(bundle.meta.lineage, 'youtube:watch-later.fixture.html')
 })
 
+test('parse stores a shared link under the same identity and user zone as the extension does', async () => {
+  // Both hosts write the same items into one store, and an incoming canonicalUrl wins at merge.
+  // A CLI that skipped the owning connector's identity would flip each link to a second identity
+  // every time it, rather than the extension, wrote last.
+  const dir = tmp()
+  const list = path.join(dir, 'list.txt')
+  writeFileSync(list, [
+    'https://youtu.be/vidAAAAAAAA?si=SynthShare01',
+    'https://www.kleinanzeigen.de/s-anzeige/drucker-x-pro/1000000001-999-111?utm_source=share',
+    'https://makerworld.com/de/models/9000001-hex-bit-caddy',
+    'https://www.Example.COM/a/?utm_source=x',
+  ].join('\n'))
+  const out = path.join(dir, 'list.jsonl')
+  assert.equal((await cli('parse', list, '--connector', 'openbrowsertabs', '--now', NOW, '--jsonl', out)).code, EXIT.OK)
+  assert.deepEqual(fromJsonl(readFileSync(out, 'utf8')).items.map((i) => i.canonicalUrl), [
+    'https://youtube.com/watch?v=vidAAAAAAAA',
+    'https://www.kleinanzeigen.de/s-anzeige/1000000001',
+    'https://makerworld.com/models/9000001',
+    'https://example.com/a',
+  ])
+
+  // The export carries the human's reaction and note; the CLI must not drop them on the floor.
+  const exp = path.join(dir, 'export.jsonl')
+  const OBT = path.join(REPO, 'fixtures/openbrowsertabs/export.fixture.jsonl')
+  assert.equal((await cli('parse', OBT, '--connector', 'openbrowsertabs', '--now', NOW, '--jsonl', exp)).code, EXIT.OK)
+  const vise = fromJsonl(readFileSync(exp, 'utf8')).items.find((i) => i.canonicalUrl === 'https://youtube.com/watch?v=vidAAAAAAAA')
+  assert.deepEqual(vise.user, { reaction: 'build', note: 'für die Werkbank' })
+})
+
 // ── the round trip ────────────────────────────────────────────────────────────
 
-test('ROUND TRIP: export of an import is byte-identical in its items', async () => {
+test('ROUND TRIP: export of an import is byte-identical in its items [vision:core-roundtrip-lossless]', async () => {
   const dir = tmp()
   const scrape = path.join(dir, 'yt.jsonl')
   const store = path.join(dir, 'store.jsonl')
@@ -146,10 +175,18 @@ test('ROUND TRIP: export of an import is byte-identical in its items', async () 
   assert.equal(round.length, first.length)
 
   const byId = new Map(round.map((i) => [i.id, i]))
-  for (const item of first) assert.deepEqual(byId.get(item.id), item, `${item.id} did not survive the round trip`)
+  for (const item of first) {
+    const back = byId.get(item.id)
+    // Name the fields that moved. A custom message to deepEqual REPLACES its diff, and this test
+    // failed once (2026-10-30) in a full-suite run and never in 25 isolated ones — with only
+    // "did not survive" to go on. The next occurrence must say what changed.
+    const moved = Object.keys({ ...item, ...back }).filter((k) => JSON.stringify(item[k]) !== JSON.stringify(back?.[k]))
+    assert.deepEqual(back, item, `${item.id} did not survive the round trip; fields that differ: ${moved.join(', ')}`
+      + ` — ${moved.map((k) => `${k}: ${JSON.stringify(item[k])} → ${JSON.stringify(back?.[k])}`).join('; ').slice(0, 600)}`)
+  }
 })
 
-test('IMPORT IS NOT DESTRUCTIVE: a partial file never deletes what is not in it', async () => {
+test('IMPORT IS NOT DESTRUCTIVE: a partial file never deletes what is not in it [vision:core-import-nondestructive-stale-guard]', async () => {
   const dir = tmp()
   const yt = path.join(dir, 'yt.jsonl')
   const mw = path.join(dir, 'mw.jsonl')
@@ -175,7 +212,7 @@ test('IMPORT IS NOT DESTRUCTIVE: a partial file never deletes what is not in it'
   assert.equal(after.length, 18, 'the 6 MakerWorld items absent from the file survived')
 })
 
-test('a stale snapshot of the same store is refused; --force overrides', async () => {
+test('a stale snapshot of the same store is refused; --force overrides [vision:core-import-nondestructive-stale-guard]', async () => {
   const dir = tmp()
   const store = path.join(dir, 'store.jsonl')
   const snapshot = path.join(dir, 'snapshot.jsonl')

@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  # Weekly, with no change at all. Nothing here depends on the network, so what this catches is
+  # the world moving under a pinned repo: a new Node release, a runner image update, a clock-
+  # sensitive test. Monday early morning, off the hour, so it does not queue behind everyone's.
+  schedule:
+    - cron: '17 4 * * 1'
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -11,18 +20,23 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: the edge host runs Ubuntu 24.04, and the shell scripts below are
+    # checked by the bash and shellcheck of the same release. A runner image moving under us
+    # should be a commit, not a surprise.
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         # 20.6.0 is the floor the packages declare in "engines". Testing it is what stops that
-        # claim from quietly becoming false; 22.x is what people actually run.
-        node: ['20.x', '22.x']
+        # claim from quietly becoming false — even though Node 20 itself reached end of life on
+        # 2026-04-30; raising the floor is a decision, not a CI edit. 22, 24 and 26 are the
+        # maintained lines (26 became LTS on 2026-10-28).
+        node: ['20.x', '22.x', '24.x', '26.x']
     name: node ${{ matrix.node }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
 
@@ -48,7 +62,7 @@ jobs:
       - name: Syntax check everything the test runner does not import
         run: |
           set -e
-          find extension scripts packages hosts -name '*.js' -o -name '*.mjs' \
+          find extension scripts packages hosts apps test -name '*.js' -o -name '*.mjs' \
             | grep -v node_modules \
             | xargs -n1 node --check
           echo "all files parse"
@@ -89,3 +103,32 @@ jobs:
           node packages/cli/bin/stashling.js import /tmp/yt.jsonl --into /tmp/store.jsonl
           node packages/cli/bin/stashling.js export /tmp/store.jsonl --out /tmp/round.jsonl
           node packages/cli/bin/stashling.js verify /tmp/round.jsonl
+
+  # The scorecard and the graph benchmark: the two answers to "is it still doing what it
+  # promised", as opposed to "does it still run". One Node version is enough for both; both
+  # write what they found to the run's summary page, so a reviewer reads numbers, not logs.
+  vision:
+    runs-on: ubuntu-24.04
+    name: vision and bench
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+
+      # Fails if a criterion marked tested has no passing test, a tag names no criterion, or a
+      # tagged test fails. docs/VISION.md says what each status means.
+      - name: Vision scorecard
+        run: node scripts/vision.mjs
+
+      # Fails if a quality number drops more than 0.02 below packages/graph/bench/baseline.json,
+      # or the 5,000-item build gets more than 3x slower. Raising the baseline is a commit
+      # (`npm run bench -- --update`) that a reviewer sees.
+      - name: Graph benchmark against the baseline
+        # pipefail, or the exit code is tee's and a regression passes. A step without an explicit
+        # `shell:` runs as plain `bash -e`, which does not set it.
+        run: |
+          set -eo pipefail
+          node packages/graph/bench/run.mjs | tee bench.txt
+          { echo '## Graph benchmark'; echo; echo '```'; cat bench.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

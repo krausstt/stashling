@@ -54,6 +54,6 @@ test('state enums match the runtime constants', () => {
   assert.deepEqual(schema.properties.membership.properties.state.enum, [...MEMBERSHIP_STATES])
 })
 
-test('metrics is constrained to numbers', () => {
+test('metrics is constrained to numbers [vision:core-metrics-absent-not-zero]', () => {
   assert.deepEqual(schema.properties.metrics.additionalProperties, { type: 'number' })
 })

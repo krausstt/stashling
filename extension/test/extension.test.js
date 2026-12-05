@@ -18,8 +18,10 @@ import { fileURLToPath } from 'node:url'
 
 // The harness lives OUTSIDE test/ on purpose: `node --test` treats every .js under a directory
 // named `test` as a test file, so a helper there is counted as a passing test that asserts
-// nothing — quietly inflating the suite by one and making the reported count a small lie.
-import { installIndexedDB, installBrowser, send } from '../_testing/harness.js'
+// nothing — quietly inflating the suite by one and making the reported count a small lie. It is
+// NOT `_testing/` either: Chrome refuses a top-level entry whose name starts with "_" (reserved),
+// and `npm run package:extension` leaves `testing/` and `test/` out of what ships.
+import { installIndexedDB, installBrowser, send } from '../testing/harness.js'
 
 const FIXTURE = fileURLToPath(new URL('../../fixtures/youtube/watch-later.fixture.html', import.meta.url))
 const html = readFileSync(FIXTURE, 'utf8')
@@ -49,7 +51,7 @@ async function fresh() {
 
 // ── the store ─────────────────────────────────────────────────────────────────
 
-test('upsertItems stores, merges, and splits the raw blob out of the item', async () => {
+test('upsertItems stores, merges, and splits the raw blob out of the item [vision:ext-store-zones-and-raw]', async () => {
   await fresh()
   const { mergeItems, createItem } = await import('../vendor/core/index.js')
 
@@ -76,7 +78,7 @@ test('upsertItems stores, merges, and splits the raw blob out of the item', asyn
   assert.equal((await store.readItem('youtube:vidAAAAAAAA')).title, 'Second')
 })
 
-test('a re-scrape cannot clobber the user zone through the store', async () => {
+test('a re-scrape cannot clobber the user zone through the store [vision:ext-store-zones-and-raw]', async () => {
   await fresh()
   const { mergeItems, createItem } = await import('../vendor/core/index.js')
   const base = { source: 'youtube', sourceId: 'vidBBBBBBBB', kind: 'video', title: 'v' }
@@ -89,7 +91,7 @@ test('a re-scrape cannot clobber the user zone through the store', async () => {
   assert.equal(stored.title, 'v updated')
 })
 
-test('an oversize raw is dropped and recorded, never truncated', async () => {
+test('an oversize raw is dropped and recorded, never truncated [vision:ext-store-zones-and-raw]', async () => {
   await fresh()
   const { mergeItems, createItem } = await import('../vendor/core/index.js')
   const big = 'x'.repeat(store.MAX_RAW_BYTES + 1)
@@ -106,7 +108,7 @@ test('an oversize raw is dropped and recorded, never truncated', async () => {
   assert.equal(raw.body, undefined, 'a half-blob would be re-shredded as if it were whole')
 })
 
-test('AN OVERSIZE CAPTURE NEVER DESTROYS A GOOD BODY ALREADY STORED', async () => {
+test('AN OVERSIZE CAPTURE NEVER DESTROYS A GOOD BODY ALREADY STORED [vision:ext-store-zones-and-raw]', async () => {
   // `putMany` is a blind put on `id`. Writing the bare "omitted" marker overwrote a lossless
   // copy that was already safely stored, so a page that grew past the cap deleted the last good
   // capture of itself — in the store whose docstring calls the raw the source of truth.
@@ -173,7 +175,7 @@ test('the two write paths agree about what a raw record looks like', async () =>
     ['sha256-older'])
 })
 
-test('the generation survives a wipe, so a stale file cannot overwrite a fresh collection', async () => {
+test('the generation survives a wipe, so a stale file cannot overwrite a fresh collection [vision:ext-roundtrip-and-guards]', async () => {
   await fresh()
   await store.bumpGeneration()
   await store.bumpGeneration()
@@ -184,7 +186,7 @@ test('the generation survives a wipe, so a stale file cannot overwrite a fresh c
 
 // ── the message hub ───────────────────────────────────────────────────────────
 
-test('describeTab reports the connector, the list and the permission state', async () => {
+test('describeTab reports the connector, the list and the permission state [vision:ext-permission-at-use]', async () => {
   await fresh()
   const described = await send('describeTab', { url: WL })
   assert.equal(described.connector.id, 'youtube')
@@ -237,7 +239,7 @@ test('collecting twice merges rather than duplicating', async () => {
   assert.equal((await store.readItems()).length, 12)
 })
 
-test('collect refuses without the host permission, and reads nothing', async () => {
+test('collect refuses without the host permission, and reads nothing [vision:ext-permission-at-use]', async () => {
   await fresh()
   await globalThis.browser.permissions.remove({ origins: [YT_ORIGIN] })
 
@@ -251,7 +253,7 @@ test('collect refuses without the host permission, and reads nothing', async () 
 
 // ── import / export ───────────────────────────────────────────────────────────
 
-test('EXPORT then IMPORT round-trips through the extension', async () => {
+test('EXPORT then IMPORT round-trips through the extension [vision:ext-roundtrip-and-guards]', async () => {
   await fresh()
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
 
@@ -290,7 +292,7 @@ test('a saved page that does not identify itself is refused, actionably', async 
   assert.equal((await store.readItems()).length, 0)
 })
 
-test('import is not destructive: items absent from the file survive', async () => {
+test('import is not destructive: items absent from the file survive [vision:ext-roundtrip-and-guards]', async () => {
   await fresh()
   const { createItem } = await import('../vendor/core/index.js')
   const { mergeItems } = await import('../vendor/core/index.js')
@@ -309,7 +311,7 @@ test('import is not destructive: items absent from the file survive', async () =
   assert.equal((await store.readItems()).length, 13, 'the MakerWorld item was not in the file')
 })
 
-test('an imported item keeps its raw OUT of the items store', async () => {
+test('an imported item keeps its raw OUT of the items store [vision:ext-store-zones-and-raw]', async () => {
   // The interchange format carries `raw` inline. Writing those records straight into `items`
   // put verbatim page bodies in the hot path of every read and skipped MAX_RAW_BYTES entirely.
   await fresh()
@@ -337,7 +339,7 @@ test('an imported item keeps its raw OUT of the items store', async () => {
   assert.equal((await store.readRaw('youtube:vidEEEEEEEE')).omitted, 'oversize')
 })
 
-test('a stale snapshot of this same store is refused', async () => {
+test('a stale snapshot of this same store is refused [vision:ext-roundtrip-and-guards]', async () => {
   await fresh()
   await send('collect', { tabId: 1, url: WL, connectorId: 'youtube' })
   const snapshot = await send('exportAll')

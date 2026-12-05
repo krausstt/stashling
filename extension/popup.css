@@ -77,3 +77,10 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 
 ul { margin: 6px 0 0; padding-left: 18px; }
 li { margin: 2px 0; }
+
+#save-note {
+  width: 100%; box-sizing: border-box; resize: vertical; margin: 0 0 8px;
+  font: 13px var(--font); color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px;
+}
+#save-note:focus { outline: 2px solid var(--accent); outline-offset: 0; }

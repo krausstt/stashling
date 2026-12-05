@@ -37,6 +37,9 @@ on title is how you find out a platform redesigned overnight.`,
   async run({ values, positionals, io }) {
     const file = positionals[0]
     if (!file) throw new UsageError('a saved page is required', { hint: 'usage: stashling parse <file.html>' })
+    if (/^https?:\/\//i.test(file)) {
+      throw new UsageError('parse reads a saved page, not a URL', { hint: `to read it live in your own logged-in Chrome: stashling collect ${file}` })
+    }
     await assertReadable(file, 'saved page')
 
     const html = await readFile(file, 'utf8')
@@ -69,7 +72,7 @@ on title is how you find out a platform redesigned overnight.`,
     const now = values.now ? Number(values.now) : 0
     if (values.now && !Number.isFinite(now)) throw new UsageError('--now must be a number (epoch ms)')
 
-    const { items: all, rawCount, problems } = runConnector(connector, html, {
+    const { items: all, rawCount, problems } = await runConnector(connector, html, {
       url, list: listId, listId, now, strategy: 'file-import', file,
     })
 

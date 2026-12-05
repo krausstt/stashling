@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "source": "kleinanzeigen-companion",
+  "note": "SYNTHETIC. The STRUCTURE of a grosse-kleinanzeigen (kleinanzeigen-companion) extension export, every value invented. Read by packages/connectors/src/migrate/kleinanzeigen-companion.js. A real export is the owner's shopping history and never enters the repository; see README.md.",
+  "files": [
+    {
+      "path": "export.fixture.json",
+      "role": "committed",
+      "bytes": 7218,
+      "sha256": "e874569ad546fe09f64324c0eb739880ccc44cb9f988b844eeea41a60926011e",
+      "describes": "Ads covering every status (active, reserved, deleted, deleted only by a blocked status check), oldPrice, unlisted, endedAt, attributes, a multi-step price history, a giveaway (0) and a missing price, and a saved search (watch) whose listings overlap the Merkliste. README.md says what each row encodes.",
+      "regenerate": "Hand-authored. Edit directly; keep every value invented."
+    }
+  ]
+}

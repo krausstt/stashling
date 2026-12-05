@@ -225,11 +225,15 @@ export function parseClock(text) {
  * A separator run is only thousands-grouping when it actually looks like grouping.
  */
 export function parseCompactNumber(text) {
-  const t = String(text ?? '').trim()
-  const m = /(\d[\d.,]*)\s*([KMBkmb])?/.exec(t)
+  const t = String(text ?? '').replace(/&nbsp;/g, ' ').trim()
+  // German suffixes first: "2 Mrd." must not read as "2 M". "Mio." / "Mrd." / "Tsd." are what a
+  // German YouTube writes.
+  const m = /(\d[\d.,]*)\s*(Mrd\.?|Mio\.?|Tsd\.?|[KMBkmb])?/.exec(t)
   if (!m) return null
 
-  const suffix = (m[2] || '').toUpperCase()
+  const GERMAN = { MRD: 'B', MIO: 'M', TSD: 'K' }
+  const s0 = (m[2] || '').replace(/\.$/, '').toUpperCase()
+  const suffix = GERMAN[s0] ?? s0
   const raw = m[1].replace(/[.,]$/, '') // a trailing separator is punctuation, not part of the number
   let numText
 

@@ -28,8 +28,56 @@
 
 import youtube from './youtube.js'
 import makerworld from './makerworld.js'
+import kleinanzeigen from './kleinanzeigen.js'
+import openbrowsertabs from './openbrowsertabs.js'
+import { canonicalizeUrl } from '../../core/src/url.js'
 
-export const connectors = Object.freeze([youtube, makerworld])
+export const connectors = Object.freeze([youtube, makerworld, kleinanzeigen, openbrowsertabs])
+
+/**
+ * The identity of an arbitrary URL, decided by the connector that OWNS it when there is one.
+ *
+ * A link shared from a phone points INTO sites this project also collects. Each site connector
+ * has its own canonical form (an ad is `…/s-anzeige/<id>` whatever its slug; a video is
+ * `watch?v=<id>` whether shared as youtu.be or not), and the generic normaliser cannot know
+ * those. Without this, the same ad saved on the Merkliste and shared from the phone are two
+ * nodes the graph never joins. Every connector's `canonicalize` returns null for URLs it does
+ * not own, so the order is irrelevant and the first answer wins.
+ */
+export function canonicalFor(url) {
+  for (const c of connectors) {
+    if (typeof c.canonicalize !== 'function') continue
+    try {
+      const k = c.canonicalize(url)
+      if (k) return k
+    } catch { /* a connector must never break identity for the others */ }
+  }
+  return canonicalizeUrl(url) || null
+}
+
+/**
+ * What a HOST does to one normalized row before `createItem`, the same in every host that
+ * imports a file — the extension and the CLI both call this, so they cannot drift apart. They
+ * write into one store, and an incoming canonicalUrl wins at merge, so a host that skipped a
+ * step would flip the stored identity every time it, rather than the other, wrote last.
+ *
+ *  - A LINK points into some site; if a connector owns that site, its identity rule decides
+ *    what the link is, so a shared ad and the same ad on the Merkliste meet as one thing.
+ *  - The human's own answers from their other tool (`userIntent`) go to the user zone. The
+ *    connector never writes them; the host merges them as writer 'import', the one writer
+ *    allowed to bring user keys in.
+ *
+ * Pure: returns a new partial and leaves the one it was given alone.
+ *
+ * @returns {{partial: object, writer: 'import'|'connector'}}
+ */
+export function forHost(connector, raw, partial) {
+  const next = { ...partial }
+  if (next.kind === 'link' && next.url) next.canonicalUrl = canonicalFor(next.url) ?? next.canonicalUrl
+  const intent = typeof connector?.userIntent === 'function' ? connector.userIntent(raw) : null
+  if (intent) next.user = intent
+  return { partial: next, writer: intent ? 'import' : 'connector' }
+}
 
 const byId = new Map(connectors.map((c) => [c.id, c]))
 
@@ -76,5 +124,5 @@ export function allHosts() {
   return [...new Set(connectors.flatMap((c) => c.hosts ?? []))].sort()
 }
 
-export { youtube, makerworld }
+export { youtube, makerworld, kleinanzeigen, openbrowsertabs }
 export default connectors

@@ -23,8 +23,11 @@ import exportCmd from './cmd-export.js'
 import verify from './cmd-verify.js'
 import fixture from './cmd-fixture.js'
 import connectors from './cmd-connectors.js'
+import migrate from './cmd-migrate.js'
+import collect from './cmd-collect.js'
+import tabs from './cmd-tabs.js'
 
-export const COMMANDS = [parse, importCmd, exportCmd, verify, fixture, connectors]
+export const COMMANDS = [parse, collect, tabs, importCmd, exportCmd, verify, fixture, connectors, migrate]
 
 const byName = new Map(COMMANDS.map((c) => [c.name, c]))
 

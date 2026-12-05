@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "source": "makerworld-suite",
+  "note": "SYNTHETIC. The STRUCTURE of a makerworld-suite scraper export (likes JSON) and its thumbnail bundle v1, every value invented. Read by packages/connectors/src/migrate/makerworld-suite.js. A real export is the owner's likes and never enters the repository; see README.md.",
+  "files": [
+    {
+      "path": "likes.fixture.json",
+      "role": "committed",
+      "bytes": 8284,
+      "sha256": "d4f22b084de48c4a72ea8f7a5b7ec2b59ee3eeaadf2cb794fb486a3536527890",
+      "describes": "Models with an unrated profile, AMS required everywhere, no profiles, a userMeta with a note and an unknown key, a CyberBrick model, and the suite's untouched seeded userMeta defaults.",
+      "regenerate": "Hand-authored. Edit directly; keep every value invented."
+    },
+    {
+      "path": "thumbs.fixture.ndjson",
+      "role": "committed",
+      "bytes": 350,
+      "sha256": "e41b6f1b84282a88d7a7b020d890e8ba986df9456a1ffe4b82e30fabe4321a31",
+      "describes": "Thumbnail bundle v1 lines: two tiny synthetic images and one hostile line (text/html) that must be refused.",
+      "regenerate": "Hand-authored. Edit directly."
+    }
+  ]
+}

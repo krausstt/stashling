@@ -118,12 +118,15 @@ const modelUrl = (modelId, slug) =>
  * every in-card href), and `/de/models/12898-toy-pistol` is the same model as `/en/…`. Keeping
  * the locale would split one node in two the first time someone browses in another language.
  *
+ * The slug is dropped too, for the same reason: the modelId alone is the model. A shared link
+ * often has no slug (`/models/123?appSharePlatform=copy`), and a renamed model gets a new one;
+ * with the slug in the key, either would split one model into two nodes.
+ *
  * Consequence to know about: the result is a dedup KEY, and is not asserted to be fetchable.
- * The fetchable address stays in `url`. `canonicalUrl` is "what this is", `url` is "where I
- * found it" — §4 of the Item contract.
+ * The fetchable address, slug and all, stays in `url`. `canonicalUrl` is "what this is", `url`
+ * is "where I found it" — §4 of the Item contract.
  */
-const canonicalModelUrl = (modelId, slug) =>
-  `https://makerworld.com/models/${modelId}${slug ? `-${slug}` : ''}`
+const canonicalModelUrl = (modelId) => `https://makerworld.com/models/${modelId}`
 
 // ── listing pages ─────────────────────────────────────────────────────────────
 
@@ -304,7 +307,7 @@ function instanceSupportsA1Mini(instance) {
 /**
  * One MakerWorld print-profile instance → one profile record.
  *
- * `prediction` is SECONDS. Reading it as minutes gives a plausible 826-hour print and nothing
+ * `prediction` is SECONDS. Reading it as minutes gives a plausible 792-hour print and nothing
  * downstream can tell — which is why the unit is in the key name (`printTimeHours`) rather
  * than in a comment, per §3 of the contract.
  *
@@ -401,8 +404,12 @@ function normalizeCard(card, ctx = {}) {
     source: ID,
     sourceId: card.modelId,
     kind: KIND,
-    url: ctx.url || card.url || modelUrl(card.modelId, slug),
-    canonicalUrl: canonicalModelUrl(card.modelId, slug),
+    // The MODEL's address, never `ctx.url`. In a list capture `ctx.url` is the Likes page, and
+    // using it gave every liked model the same `url` — the page it was found on. Nothing showed
+    // it until the knowledge graph resolved identity from `url` and declared five different
+    // models to be one thing. The list a card came from is already in `lists`.
+    url: card.url || modelUrl(card.modelId, slug),
+    canonicalUrl: canonicalModelUrl(card.modelId),
 
     title: card.title ?? '',
     byline: { id: card.authorUid || null },
@@ -417,7 +424,14 @@ function normalizeCard(card, ctx = {}) {
     liveness: { state: 'unknown' },
     membership: { state: 'listed', checkedAt: finite(ctx.capturedAt) ?? 0 },
 
-    ext: { slug, detailFetched: false },
+    // EMPTY, deliberately. `mergeItems` replaces `ext` wholesale whenever the incoming one is
+    // non-empty, and preserves the stored one when it is empty. A card used to write
+    // `{ slug, detailFetched: false }` here — which meant that, the moment anything enriched a
+    // model, the very next sweep of the Likes page replaced its print profiles, A1-mini flag and
+    // filament BOM with two keys, and `detailFetched: false` sent the enricher back to re-fetch
+    // every model on every sweep. Nothing read either key. The slug lives in `url`; "has this
+    // been enriched" is `ext.detailFetched === true`, which an empty ext answers correctly.
+    ext: {},
     ...passThroughUser(card, ctx),
   }
 }
@@ -464,7 +478,7 @@ function normalizeDesign(raw, ctx = {}) {
     sourceId: modelId,
     kind: KIND,
     url: ctx.url || raw.url || modelUrl(modelId, slug),
-    canonicalUrl: canonicalModelUrl(modelId, slug),
+    canonicalUrl: canonicalModelUrl(modelId),
 
     title: design.title ?? '',
     summary: stripTags(design.summary),
@@ -572,6 +586,12 @@ export default defineConnector({
 
   hosts: ['https://makerworld.com/*', 'https://*.bblmw.com/*'],
 
+  /** Any link to a model, locale or not, as this connector's own canonicalUrl. Null otherwise. */
+  canonicalize: (url) => {
+    const m = /^https?:\/\/(?:www\.)?makerworld\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?models\/(\d+)/i.exec(String(url ?? ''))
+    return m ? canonicalModelUrl(m[1]) : null
+  },
+
   /**
    * Three lists, one of which is a family. `collection` matches any collection page and
    * `instanceId` produces the per-collection id, because a user has many collections and the
@@ -606,7 +626,11 @@ export default defineConnector({
 
   acquisition: {
     strategy: ACQUISITION_STRATEGIES.DOM_ACTIVE_TAB,
-    scope: CARD_MARKER,
+    // A SELECTOR, because the host counts rows with it — `getElementsByTagName(scope)`, then
+    // `querySelectorAll(scope)`. This used to be the bare marker word, which both read as a TAG
+    // name and match nothing, so every MakerWorld capture reported 0 rows and an unattended
+    // sweep could never pass its row-count gate. The card marker is a class on the card element.
+    scope: `.${CARD_MARKER}`,
 
     // No autoScroll. The shipped scraper deliberately read whatever the user had already
     // scrolled into the page and relied on re-scan merge to pick up the rest — a 733-item
@@ -626,6 +650,14 @@ export default defineConnector({
      */
     detail: {
       strategy: ACQUISITION_STRATEGIES.DETAIL_FETCH,
+      // Once per model, as the shipped tool did: a model page barely changes, and re-fetching
+      // 733 of them to refresh a like count is exactly the traffic that gets a session limited.
+      // A run that fails is retried (retryable after a backoff, terminal after a week); a run
+      // that succeeds is never repeated.
+      enrichOnce: true,
+      // 20 per run, so a fresh 733-model Likes page backfills over a day of half-hourly sweeps
+      // instead of in one 15-minute burst.
+      budgetPerRun: 20,
       throttleMs: [400, 1200],
       // The user's own session cookies. Anonymous fetches hit the bot wall.
       credentials: 'include',

@@ -19,7 +19,7 @@ const video = (id, sec, channel, tags = []) =>
   createItem({ source: 'youtube', sourceId: id, kind: 'video', title: id,
     metrics: sec == null ? {} : { durationSec: sec }, byline: { name: channel }, tags })
 
-test('the same range facet expresses "print time <= 4h" and "under 30 minutes"', () => {
+test('the same range facet expresses "print time <= 4h" and "under 30 minutes" [vision:mw-cross-domain-filter]', () => {
   // One code path, two domains. That is the whole point of the flat metrics map.
   const PRINT = { key: 'metrics.printTimeHours', label: 'Print time', type: 'range', unit: 'h' }
   const model = createItem({ source: 'makerworld', sourceId: '1', metrics: { printTimeHours: 3.5 } })
@@ -36,7 +36,7 @@ test('scale converts to display units', () => {
   assert.equal(facetValue(video('a', 1938, 'Alexandre Chappel'), CHANNEL), 'Alexandre Chappel')
 })
 
-test('an item that LACKS the facet does not match a filter on it', () => {
+test('an item that LACKS the facet does not match a filter on it [vision:core-metrics-absent-not-zero]', () => {
   // Absent is not zero. A mixed-source collection narrows to the items the filter can speak
   // about, instead of silently ranking absent values as the minimum.
   const noDuration = video('x', null, 'Someone')

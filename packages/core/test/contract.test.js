@@ -28,7 +28,7 @@ test('createItem fills every required field and validates clean', () => {
   assert.equal(item.raw, null)
 })
 
-test('metrics drop non-finite values instead of coercing them to zero', () => {
+test('metrics drop non-finite values instead of coercing them to zero [vision:core-metrics-absent-not-zero]', () => {
   // An absent metric must stay distinguishable from a zero one.
   const m = normalizeMetrics({ views: 612000, durationSec: '1938', bad: 'n/a', nan: NaN, inf: Infinity, zero: 0 })
   assert.deepEqual(m, { views: 612000, durationSec: 1938, zero: 0 })
@@ -44,7 +44,7 @@ test('byline name and url are optional — measured reality, not an error case',
   assert.deepEqual(validateItem(item), [])
 })
 
-test('THE user zone is passed through verbatim, including unknown keys', () => {
+test('THE user zone is passed through verbatim, including unknown keys [vision:core-user-zone-never-touched]', () => {
   // The regression that bit MakerWorld for real: makeUserMeta() rebuilt this object from five
   // known keys and silently deleted userTags/related/parts/links on every re-scrape.
   const user = {
@@ -59,7 +59,7 @@ test('THE user zone is passed through verbatim, including unknown keys', () => {
   assert.deepEqual(item.user, user)
 })
 
-test('a connector re-scrape NEVER touches the user zone', () => {
+test('a connector re-scrape NEVER touches the user zone [vision:core-user-zone-never-touched]', () => {
   const stored = createItem({ ...base(), user: { notes: 'mine', userTags: ['keep'] } })
   const fresh = createItem({ ...base(), title: 'A video (updated)', user: {} })
   const merged = mergeItems(stored, fresh, { writer: 'connector' })
@@ -67,14 +67,14 @@ test('a connector re-scrape NEVER touches the user zone', () => {
   assert.equal(merged.title, 'A video (updated)')
 })
 
-test('an import merges user keys on top without deleting local ones', () => {
+test('an import merges user keys on top without deleting local ones [vision:core-user-zone-never-touched]', () => {
   const stored = createItem({ ...base(), user: { notes: 'mine', localOnly: 1 } })
   const incoming = createItem({ ...base(), user: { notes: 'theirs', remoteOnly: 2 } })
   const merged = mergeItems(stored, incoming, { writer: 'import' })
   assert.deepEqual(merged.user, { notes: 'theirs', localOnly: 1, remoteOnly: 2 })
 })
 
-test('mergeUser keeps keys present only on one side', () => {
+test('mergeUser keeps keys present only on one side [vision:core-user-zone-never-touched]', () => {
   assert.deepEqual(mergeUser({ a: 1, b: 2 }, { b: 3, c: 4 }), { a: 1, b: 3, c: 4 })
   assert.deepEqual(mergeUser(undefined, undefined), {})
 })
@@ -88,7 +88,7 @@ test('lists are a set union across scrapes; order merges', () => {
   assert.deepEqual(m.order, { likes: 3, downloads: 1 })
 })
 
-test('metrics merge rather than replace — an unobserved metric did not become zero', () => {
+test('metrics merge rather than replace — an unobserved metric did not become zero [vision:core-metrics-absent-not-zero]', () => {
   const a = createItem({ ...base(), metrics: { views: 100, durationSec: 60 } })
   const b = createItem({ ...base(), metrics: { views: 150 } })
   assert.deepEqual(mergeItems(a, b).metrics, { views: 150, durationSec: 60 })
@@ -113,14 +113,14 @@ test('an empty incoming title does not wipe a stored one', () => {
   assert.equal(mergeItems(stored, blank, { allowClear: true }).title, '')
 })
 
-test('a stale liveness probe never overwrites a fresher one', () => {
+test('a stale liveness probe never overwrites a fresher one [vision:core-two-axes-rearm]', () => {
   const fresh = createItem({ ...base(), liveness: { state: 'gone', checkedAt: 900, evidence: 'redirect' } })
   const stale = createItem({ ...base(), liveness: { state: 'live', checkedAt: 100 } })
   assert.equal(mergeItems(fresh, stale).liveness.state, 'gone')
   assert.equal(mergeItems(stale, fresh).liveness.state, 'gone')
 })
 
-test('liveness and membership are two independent axes', () => {
+test('liveness and membership are two independent axes [vision:core-two-axes-rearm]', () => {
   // An item can be live on the site AND removed from your collection. Collapsing these loses
   // the difference between "the platform deleted it" and "I removed it".
   const item = createItem({
@@ -133,7 +133,7 @@ test('liveness and membership are two independent axes', () => {
   assert.equal(item.membership.state, 'unlisted')
 })
 
-test('re-sighting re-arms a terminal liveness state', () => {
+test('re-sighting re-arms a terminal liveness state [vision:core-two-axes-rearm]', () => {
   const dead = createItem({ ...base(), liveness: { state: 'gone', checkedAt: 1, attempts: 4 } })
   const rearmed = rearmLiveness(dead, 99)
   assert.equal(rearmed.liveness.state, 'unknown')

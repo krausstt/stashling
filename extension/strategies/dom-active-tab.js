@@ -28,85 +28,10 @@
  * keep everything.
  */
 
+// The injected function lives in its own file so `stashling collect` runs the very same scroll.
+import { scrollAndSerialize } from './scroll-script.js'
+
 if (!globalThis.browser) globalThis.browser = chrome
-
-/**
- * Injected into the page. Must be entirely self-contained — it is serialised across the
- * process boundary, so it closes over nothing and receives everything as arguments.
- */
-function scrollAndSerialize(scope, maxMs, settleMs, stableRounds, stepMin, stepMax) {
-  return new Promise((resolve) => {
-    const countRows = () => {
-      if (!scope) return 0
-      // Count OPEN TAGS via the live DOM rather than a substring of the HTML: on the measured
-      // page the bare element name appears 12,804 times as a CSS scope token and only 582 times
-      // as an element.
-      try {
-        return document.getElementsByTagName(scope).length
-          || document.querySelectorAll(scope).length
-      } catch {
-        return document.getElementsByTagName(scope).length
-      }
-    }
-
-    const started = Date.now()
-    let last = countRows()
-    let stable = 0
-    let stoppedBecause = 'settled'
-
-    const finish = () => {
-      resolve({
-        html: document.documentElement.outerHTML,
-        url: location.href,
-        title: document.title,
-        rowsSeen: countRows(),
-        settled: stoppedBecause === 'settled',
-        stoppedBecause,
-        scrolledMs: Date.now() - started,
-      })
-    }
-
-    if (!scope || !maxMs) {
-      stoppedBecause = 'no-autoscroll'
-      finish()
-      return
-    }
-
-    const step = () => {
-      if (Date.now() - started > maxMs) {
-        // A deadline, not a failure: a pathological page must not scroll forever. The caller is
-        // told the budget ran out so it can say the capture may be partial.
-        stoppedBecause = 'deadline'
-        finish()
-        return
-      }
-
-      window.scrollTo(0, document.documentElement.scrollHeight)
-
-      // Randomised, not fixed. A metronome is the most legible bot signature there is, and this
-      // runs inside the user's own logged-in session.
-      const wait = settleMs + Math.floor(Math.random() * Math.max(1, stepMax - stepMin)) + stepMin
-
-      setTimeout(() => {
-        const now = countRows()
-        if (now > last) {
-          last = now
-          stable = 0
-        } else {
-          stable += 1
-          if (stable >= stableRounds) {
-            stoppedBecause = 'settled'
-            finish()
-            return
-          }
-        }
-        step()
-      }, wait)
-    }
-
-    step()
-  })
-}
 
 /**
  * @param {object} connector

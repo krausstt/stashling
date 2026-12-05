@@ -23,7 +23,7 @@ const items = () => [
   createItem({ source: 'makerworld', sourceId: '1234', kind: 'model', title: 'Toy Pistol' }),
 ]
 
-test('ROUND TRIP: fromJsonl(toJsonl(x)) is deep-equal to x, user zone included', () => {
+test('ROUND TRIP: fromJsonl(toJsonl(x)) is deep-equal to x, user zone included [vision:core-roundtrip-lossless] [vision:mws-usermeta-pass-through]', () => {
   // The step-one test. None of the three source tools can re-ingest its own export.
   const original = items()
   const parsed = fromJsonl(toJsonl({ items: original }))
@@ -42,7 +42,7 @@ test('the meta line records schema, count and generation', () => {
   assert.match(meta.generator, /^stashling\//)
 })
 
-test('attrs and signals round-trip alongside items', () => {
+test('attrs and signals round-trip alongside items [vision:core-roundtrip-lossless]', () => {
   const attrs = [makeAttr({ itemId: 'youtube:gPW_mitgosw', key: 'topic', value: '3d-printing', source: 'rules', confidence: 0.8 })]
   const signals = [{ itemId: 'youtube:gPW_mitgosw', action: 'kept', at: 99 }]
   const parsed = fromJsonl(toJsonl({ items: items(), attrs, signals }))
@@ -50,7 +50,7 @@ test('attrs and signals round-trip alongside items', () => {
   assert.deepEqual(parsed.signals, signals)
 })
 
-test('unknown record types are ignored by contract, not treated as errors', () => {
+test('unknown record types are ignored by contract, not treated as errors [vision:core-unknown-record-types-forward-compat]', () => {
   const text = [toJsonl({ items: [] }), JSON.stringify({ type: 'from-the-future', x: 1 })].join('\n')
   const parsed = fromJsonl(text)
   assert.equal(parsed.errors.length, 0)
@@ -72,7 +72,7 @@ test('blank lines and a trailing newline are tolerated', () => {
   assert.equal(parsed.errors.length, 0)
 })
 
-test('a stale snapshot of the SAME store is discarded rather than imported', () => {
+test('a stale snapshot of the SAME store is discarded rather than imported [vision:core-import-nondestructive-stale-guard]', () => {
   assert.equal(shouldAccept(5, { generation: 6 }), true)
   assert.equal(shouldAccept(5, { generation: 5 }), false)
   assert.equal(shouldAccept(5, { generation: 2 }), false)
@@ -83,7 +83,7 @@ test('a stale snapshot of the SAME store is discarded rather than imported', () 
   assert.equal(shouldAccept({ generation: 5, lineage: 'a' }, { generation: 9, lineage: 'a' }), true)
 })
 
-test('a DIFFERENT collection always merges — the guard is not about that', () => {
+test('a DIFFERENT collection always merges — the guard is not about that [vision:core-import-nondestructive-stale-guard]', () => {
   // The counter exists to stop a stale snapshot of THIS store rolling it back. A fresh scrape
   // or a second source is additive and non-destructive, and refusing it because its counter
   // starts at 1 is the guard firing on the wrong thing.
@@ -100,7 +100,7 @@ test('lineage round-trips through the meta line, and is omitted when unset', () 
   assert.equal('lineage' in fromJsonl(toJsonl({ items: [] })).meta, false)
 })
 
-test('IMPORT IS NOT DESTRUCTIVE: a partial file never deletes local items', () => {
+test('IMPORT IS NOT DESTRUCTIVE: a partial file never deletes local items [vision:core-import-nondestructive-stale-guard] [vision:awl-nothing-ever-deleted]', () => {
   // catalogue-app clears the store before ingest, so importing a filtered export permanently
   // deletes every record and annotation absent from that file. This asserts the opposite.
   const local = { items: items(), attrs: [] }

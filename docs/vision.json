@@ -1,0 +1,299 @@
+{
+  "_readme": [
+    "The vision registry: what each module promises, as checkable criteria. docs/VISION.md says how",
+    "to use it; `npm run vision` prints the scorecard. A test proves a criterion by carrying",
+    "[vision:<id>] in its name. status is one of:",
+    "  tested   at least one test carries the tag, and all of them must pass",
+    "  partial  tested as far as `gap` does not say otherwise; the tag is still required",
+    "  oracle   a source repository already has tests for it (`oracle`); not yet ported",
+    "  open     checkable offline, no test yet",
+    "  decision waits on a decision only the owner can make (`decision`)",
+    "  field    only provable on real pages, a real browser or the box (`verify` says how)",
+    "Paths in `ref` are relative to this repository unless prefixed: obt = openbrowsertabs,",
+    "gk = grosse-kleinanzeigen, mws = makerworld-suite, awl = actually-watch-later."
+  ],
+  "version": 1,
+  "modules": [
+    {
+      "id": "core",
+      "name": "Item contract (packages/core)",
+      "vision": "One contract that holds a 3D model, a used-goods listing, a saved link and a video.",
+      "ref": "docs/ITEM-CONTRACT.md:3-4",
+      "criteria": [
+        { "id": "core-user-zone-never-touched", "status": "tested", "criterion": "A connector re-scrape or an import never deletes or rewrites a user-zone key, including keys no code knows." },
+        { "id": "core-roundtrip-lossless", "status": "tested", "criterion": "fromJsonl(toJsonl(items)) deep-equals items, user zone included; attr and signal lines round-trip too; the CLI export of an import is byte-identical in its items." },
+        { "id": "core-import-nondestructive-stale-guard", "status": "tested", "criterion": "Importing a partial file deletes nothing. A stale snapshot of the same store is refused; a different collection merges." },
+        { "id": "core-precedence-user-wins", "status": "tested", "criterion": "read(item, key) returns the highest-precedence row (user > connector > import > cloud > local-model > rules); unknown sources rank last; ties break by observedAt then confidence; a re-run upserts on (itemId, key, source)." },
+        { "id": "core-import-cannot-outrank-local-user", "status": "decision", "criterion": "An attr imported with source 'user' from another collection cannot outrank what the local human wrote.", "decision": "ITEM-CONTRACT.md:276-277 and packages/cli/src/cmd-import.js:27 both promise that an import is source 'import' and can never outrank the user. packages/core/src/interchange.js:170 keeps each row's own source instead, so a row exported as 'user' elsewhere competes with the local human on observedAt. Restamp imported user rows (keep the promise), or change contract and CLI to allow it? WORKLOG open decision 8." },
+        { "id": "core-metrics-absent-not-zero", "status": "tested", "criterion": "metrics holds only finite numbers; a non-finite value is dropped, never set to 0; a range filter never matches an item lacking the metric." },
+        { "id": "core-two-axes-rearm", "status": "tested", "criterion": "liveness and membership change independently; a stale probe never overwrites a fresher one; re-sighting re-arms a terminal liveness state." },
+        { "id": "core-url-parity-table", "status": "tested", "criterion": "canonicalizeUrl reproduces all 14 UrlNormalizerTest vectors of openbrowsertabs verbatim, from a checked-in table of public or synthetic URLs.", "ref": "obt UrlNormalizerTest.kt; packages/core/test/url.parity.test.js" },
+        { "id": "core-cross-source-same-node", "status": "tested", "criterion": "The same video reached from YouTube Watch Later and from an openbrowsertabs share (si=, list=, index=, youtu.be, /shorts/) yields one identity, so the graph links them as same_as while their ids differ." },
+        { "id": "core-layer-import-rule", "status": "tested", "criterion": "A static scan proves packages/core imports nothing and touches no host, and connectors import only core and _shared, with no fetch, DOM, chrome.*, process or require." },
+        { "id": "core-unknown-record-types-forward-compat", "status": "tested", "criterion": "An interchange line of an unknown type is ignored by current readers, not treated as an error." },
+        { "id": "core-no-plugin-reads-ext", "status": "tested", "criterion": "The graph never reads ext or raw. A connector may expose its own ext through the facets it declares; nothing downstream reaches into ext directly.", "note": "The explorer reads ext for display badges. It is an app, not a plugin, and is built on the export alone (exp-export-only)." }
+      ]
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube connector (Watch Later)",
+      "vision": "The rendered DOM is the source of truth, and embedded JSON is an optimisation.",
+      "ref": "docs/BLOG.md:136-137; docs/decisions/0004-rendered-dom-is-primary.md",
+      "criteria": [
+        { "id": "yt-scope-then-extract", "status": "tested", "criterion": "Rows are split per item before extraction; ids from page-wide sidebars or ytInitialData never become items; the capture scope counts at least as many rows as the parser yields." },
+        { "id": "yt-synthetic-coverage", "status": "tested", "criterion": "On the synthetic fixture id, title and index are 100%, duration and views 100% where present, and byline degrades exactly as measured without becoming a tombstone." },
+        { "id": "yt-placeholder-tombstone", "status": "tested", "criterion": "[Private video] and [Deleted video] rows are tombstoned as gone with evidence and the reason kept in ext.unavailableReason, with no network probe; every other row is live.", "note": "Whether a private video should be 'restricted' rather than 'gone' is not decided; nothing produces 'restricted' today." },
+        { "id": "yt-order-is-hint", "status": "tested", "criterion": "Gaps and duplicates in row ordinals are accepted; identity is the video id, never the position." },
+        { "id": "yt-fallback-selectors-decide", "status": "open", "criterion": "Each fallback selector has a fixture row where only that candidate carries the field (for example a duration only in badge-shape[aria-label])." },
+        { "id": "yt-real-page-coverage", "status": "field", "criterion": "On the real 582-row page: 100% id, title, duration, position and views; 99.48% channel name; 96.74% channel URL.", "ref": "docs/BLOG.md:265; awl/README.md:31-33", "verify": "Parse a real saved page locally with `stashling parse … --connector youtube`; compare the coverage table. Never commit the page." }
+      ]
+    },
+    {
+      "id": "makerworld",
+      "name": "MakerWorld connector",
+      "vision": "Dedup on modelId, never on title.",
+      "ref": "mws/contracts/README.md:22",
+      "criteria": [
+        { "id": "mw-dedup-modelid-order", "status": "tested", "criterion": "One item per modelId; the first occurrence keeps its position; two models with the same name stay distinct." },
+        { "id": "mw-lists-vocabulary", "status": "tested", "criterion": "List membership is likes, downloads or collection:{id}, and a collection is filed under its own id." },
+        { "id": "mw-card-url-is-the-model", "status": "tested", "criterion": "Every listing card's url and identity is its own model page, never the list page it was found on." },
+        { "id": "mw-user-scar", "status": "tested", "criterion": "Unknown user keys (userTags, related, parts, links, future keys) survive normalize and re-scrape unchanged." },
+        { "id": "mw-enrichment-survives-sweep", "status": "tested", "criterion": "A Likes card sweep after a detail enrichment keeps printProfiles, the A1-mini flag and the metrics." },
+        { "id": "mw-units-and-unknowns", "status": "partial", "criterion": "Print prediction is seconds (47520 s = 13.2 h); an unrated profile has rating null; an unknown modelFileCount is not 0; printableWithoutAms means some profile has amsRequired:false.", "gap": "printableWithoutAms is checked on one positive fixture only: no case where every profile needs AMS, none with zero profiles." },
+        { "id": "mw-liveness-honest-unknown", "status": "tested", "criterion": "Listing data yields liveness unknown, never live." },
+        { "id": "mw-cross-domain-filter", "status": "tested", "criterion": "One generic range filter answers both 'print time <= 4 h' and 'video under 30 min', and neither matches the other's missing metric." },
+        { "id": "mw-user-related-as-edges", "status": "partial", "criterion": "user.related [{modelId, relation, note}] and user.links [{url, kind}] become user-asserted graph edges that outrank every derived edge.", "gap": "An unknown relation is not flagged, and a target missing from the store is dropped, not kept as unresolved." }
+      ]
+    },
+    {
+      "id": "kleinanzeigen",
+      "name": "Kleinanzeigen connector",
+      "vision": "\"Gone\" is a URL-shape assertion, not a status code.",
+      "ref": "README.md:197; docs/ITEM-CONTRACT.md:207-210",
+      "criteria": [
+        { "id": "ka-layout-parity", "status": "tested", "criterion": "The new Merkliste (2026-10), legacy .aditem and new search (2026-07) layouts each parse every field of every synthetic entry; layout is dispatched per tile.", "note": "Real-page parity (334 rows, 0 diffs) is checked locally only: docs/HANDOVER.md." },
+        { "id": "ka-strict-watchlist", "status": "tested", "criterion": "Recommendation cards without a remove control never count as saved; with no remove controls, nothing counts." },
+        { "id": "ka-gone-semantics", "status": "tested", "criterion": "A redirect away from /s-anzeige/ or the platform's own gone banner tombstones the ad; the same words in the seller's description do not; a reserved ad stays live." },
+        { "id": "ka-money-cents-giveaway", "status": "tested", "criterion": "Prices are integer cents; a missing price omits the key; a giveaway is a real 0." },
+        { "id": "ka-no-secrets-in-raw", "status": "tested", "criterion": "No stored raw carries csrfToken or a session id; a tile that would carry one keeps no raw at all." },
+        { "id": "ka-sold-keeps-last-price", "status": "tested", "criterion": "A gone detail keeps the last price, title and list, and reading an ad page never re-lists an unlisted ad." },
+        { "id": "ka-pace", "status": "partial", "criterion": "Status checks run at about 1 request/s and at most 25 per run; a 429 or 5xx is retryable and never a tombstone.", "gap": "No test sends a 5xx; the 429 test asserts that the run stops, not that nothing was tombstoned; the run tests use MakerWorld targets." },
+        { "id": "ka-create-vs-enrich", "status": "open", "criterion": "Only the Merkliste or a configured saved search creates a record; a detail page for an unknown ad id creates nothing." }
+      ]
+    },
+    {
+      "id": "openbrowsertabs",
+      "name": "openbrowsertabs connector",
+      "vision": "A second brain for the tabs you never close.",
+      "ref": "obt/README.md:3",
+      "criteria": [
+        { "id": "obt-registered-statically", "status": "tested", "criterion": "The connector is a static import in the registry, passes validateConnector, and is listed by `stashling connectors`." },
+        { "id": "obt-import-interchange-v7", "status": "tested", "criterion": "Every node line of a schema-7 export becomes a valid link Item: title from label, host, category, tags, saved_at; canonicalUrl from the key; validateItem reports nothing." },
+        { "id": "obt-ignore-unknown-lines", "status": "tested", "criterion": "Only node lines become items; the other known record types (meta, attr, edge, cluster, vocab) and any unknown type are skipped without failing.", "ref": "obt/docs/design/2026-08-09-graph-schema.md:119-129" },
+        { "id": "obt-dedup-after-normalization", "status": "tested", "criterion": "Nodes whose keys differ only by tracking parameters, AMP wrapping, www. or a trailing slash collapse to one Item.", "note": "The export carries no sightings field (obt Exporter.kt:193-209), so there is no count to preserve." },
+        { "id": "obt-reaction-and-note", "status": "tested", "criterion": "reaction in {idea, understand, build, reference, now}, a note of at most 280 characters and the human's summary arrive in the user zone, written as an import, never by the connector; an unknown reaction is dropped." },
+        { "id": "obt-share-target-live", "status": "field", "criterion": "An Android share-sheet save takes under 1 s and persists even if the overlay is dismissed.", "verify": "openbrowsertabs' own job, on the phone; Stashling imports its export." }
+      ]
+    },
+    {
+      "id": "second-brain",
+      "name": "Second brain (packages/graph, from openbrowsertabs' design)",
+      "vision": "Einmal gesehen und mit OpenBrowserTabs geteilt heißt für immer im Second Brain gespeichert.",
+      "ref": "obt/docs/design/2026-07-19-second-brain-architektur.md:15-24",
+      "criteria": [
+        { "id": "obt-context-on-sight", "status": "tested", "criterion": "Whatever arrives is checked against the whole collection and shown with what it connects to, and why." },
+        { "id": "obt-relate-empty-beats-fabricated", "status": "tested", "criterion": "TextSimilarity parity: top 3 by TF-IDF cosine, below 0.08 dropped, fewer than 2 docs or an empty target gives [], unrelated docs give [] rather than a weak match.", "ref": "obt TextSimilarityTest" },
+        { "id": "obt-boilerplate-excluded", "status": "tested", "criterion": "Text repeated across a source's items (site boilerplate) never relates items." },
+        { "id": "obt-typed-edges-not-one-score", "status": "partial", "criterion": "Two repos of one organisation that share nothing else are only weakly related; types are never summed into one opaque score.", "gap": "discusses_same_standard needs the gazetteer (obt second-brain-architektur.md:125-128); topic edges come from shared TF-IDF terms instead." },
+        { "id": "obt-url-path-entities", "status": "partial", "criterion": "github.com/<org>/<repo> and huggingface.co/<org>/<model> yield organisations deterministically, without NLP.", "gap": "cites edges (an item whose text contains another stored item's URL) are not built." },
+        { "id": "obt-cluster-rarest-tag", "status": "tested", "criterion": "Clustering parity: every item in exactly one cluster under its rarest tag, falling back to category then 'Verschiedenes'; groups under 3 folded, over 50 split.", "ref": "obt ClusteringTest" },
+        { "id": "obt-triage-stack-of-seven", "status": "tested", "criterion": "InboxBatch parity: at most 7, at most 2 per host on the first pass, curated items out, no auto-refill.", "ref": "obt InboxBatchTest" },
+        { "id": "obt-relevance-decay", "status": "tested", "criterion": "relevance = exp(-ln2·age/halflife) + boost with half-lives news 14 d, deal 7 d, release/announcement 30 d, article 90 d, reference never; below threshold an item is proposed for archive, never deleted.", "ref": "obt/docs/ARCHITECTURE.md:82-87" },
+        { "id": "obt-mmr-digest", "status": "tested", "criterion": "MMR with λ=1 equals relevance order; with λ<1 a near-duplicate of a picked item ranks below a diverse candidate of similar relevance." },
+        { "id": "obt-serendipity", "status": "tested", "criterion": "Serendipity is relevance times unexpectedness: every suggestion is reachable through an edge, and surprise is rewarded." },
+        { "id": "obt-gazetteer-standards", "status": "open", "criterion": "A fixed vocabulary of standards and protocols (about 100-300 terms) yields discusses_same_standard edges.", "ref": "obt second-brain-architektur.md:125-128; graph-schema.md:50-52" },
+        { "id": "obt-categorizer", "status": "open", "criterion": "Links get openbrowsertabs' rule-based category (12 categories, first match wins on the host; plus its topic rules) deterministically, so relevance decay and clustering have a category to work with when the export carries none.", "ref": "obt Categorizer.kt; docs/research/2026-10-second-brain-recon.md §2" },
+        { "id": "obt-notebooklm-bundle", "status": "open", "criterion": "Export one file per cluster with canonical URLs only, at most 50 per file, plus a README with counts." },
+        { "id": "obt-model-radar-supersedes", "status": "open", "criterion": "From recorded synthetic Hugging Face model-card JSON, new_version or base_model_relation yields a supersedes edge with evidence hf:new_version." },
+        { "id": "obt-semantic-embeddings", "status": "decision", "criterion": "Embedding-based associations (Nemotron to Parakeet/Canary) from a vector sidecar stamped with model id and dimension.", "decision": "ADR-0008 open question: an embeddings sidecar, and which model." }
+      ]
+    },
+    {
+      "id": "graph",
+      "name": "Knowledge graph backbone (packages/graph)",
+      "vision": "One graph across sources, derived from the collection and never the truth itself.",
+      "ref": "docs/ARCHITECTURE.md:221; docs/decisions/0008-knowledge-graph-is-a-derived-layer.md",
+      "criteria": [
+        { "id": "kg-pure-domain-blind", "status": "tested", "criterion": "Derivation is a pure function of Items: it imports nothing, never reads ext or raw, never names a source." },
+        { "id": "kg-same-as", "status": "tested", "criterion": "Items from different sources with one identity are linked by exactly one same_as edge, and nothing else is." },
+        { "id": "kg-edge-provenance", "status": "tested", "criterion": "Every edge carries its type, weight, direction, who asserted it (rules or user) and the evidence it rests on." },
+        { "id": "kg-typed-not-scalar", "status": "tested", "criterion": "Organisation, site, topic, creator and text similarity stay separate edge types; related() reports each type's contribution." },
+        { "id": "kg-empty-beats-fabricated", "status": "tested", "criterion": "Below threshold no edge is emitted; mutually unrelated items yield no similar_to edge." },
+        { "id": "kg-bounded-growth", "status": "tested", "criterion": "Each item nominates its top K edges per derived type and an edge survives if either end nominates it, so each type holds at most K·N edges; shared features are capped by degree. Edges grow linearly with items, although one popular item may have more than K neighbours." },
+        { "id": "kg-deterministic-roundtrip", "status": "tested", "criterion": "The same items give the same graph in any input order, and the sidecar round-trips." },
+        { "id": "kg-tombstones-stay", "status": "tested", "criterion": "Gone and unlisted items remain nodes with their state visible." },
+        { "id": "kg-no-model-required", "status": "tested", "criterion": "Every graph feature works with no network, no LLM and no embeddings." },
+        { "id": "kg-new-learnings-defined", "status": "tested", "criterion": "'New connections' are the edges the previous graph did not have, cross-source ones flagged." },
+        { "id": "kg-bridges", "status": "tested", "criterion": "Bridges connect different sources and different communities." },
+        { "id": "kg-emerging-concepts", "status": "tested", "criterion": "A concept that gained items since the last graph is reported; a stable one is not." },
+        { "id": "kg-single-term-is-weak", "status": "partial", "gap": "Graph 1.5 asks ONE shared word across sources to be specific or corroborated (kg-specific-single-word, kg-sense-is-the-pairs): on a seeded sample of 30 cross-source pairs of the real collection 2 are wrong and 5 borderline (graph 1.5.1; 1.4: 17 of 30 in a verifier's sample). Left: two common words that happen to meet (modular + system), one brand on two unrelated products, a style word (modern).", "criterion": "Two items sharing only one ordinary word (an everyday noun used in two senses, a verb) are not connected by text; a single shared term counts only when it is rare AND specific (a product, a standard, a name). Found on the first real collection (WORKLOG 2026-11-02)." },
+        { "id": "kg-creator-boilerplate", "status": "tested", "criterion": "Text a creator repeats across most of their items (a licence or membership footer) is not a topic; same_creator already says they share an author." },
+        { "id": "kg-bridges-need-strong-evidence", "status": "tested", "criterion": "A bridge between corners of the collection rests on at least two independent pieces of evidence or one strong type (same_as, user, same_creator) — never on one shared word." },
+        { "id": "kg-golden-pairs", "status": "tested", "criterion": "On the hand-labelled pairs every positive is found and no negative is suggested; the bench ratchet holds the numbers." },
+        { "id": "kg-scale-budget", "status": "tested", "criterion": "5,000 synthetic items build within the test budget and stay bounded." },
+        { "id": "kg-measure-not-subject", "status": "tested", "criterion": "A size or model number (a term starting with a digit with at most three letters: 512gb, 20x30, 12cm) is never a concept or a theme word, and never connects two items or counts as a bridge's evidence on its own; a digit-first name (4k, 8k, 5g, 3ds) is not a measure." },
+        { "id": "kg-theme-labels", "status": "partial", "criterion": "A theme's words are carried by at least a quarter of its members, the second together with the first; the label keeps a title phrase whole and in the titles' order (a brand of two or three words); a community without such words is marked incoherent and is not presented as a theme. Found on the first real collection (WORKLOG 2026-11-04).", "gap": "Phrases are found for labels only: in the text similarity a two-word brand still counts as two shared terms, and as two pieces of a bridge's evidence. Deliberately: collapsing phrases was measured on the real collection (graph 1.4 analysis) and cost as many right bridges as it removed wrong ones." },
+        { "id": "kg-theme-members", "status": "tested", "criterion": "A theme shows the members that carry its words, those with both first; a member that one weak link pulled into the community is never what the theme looks like." },
+        { "id": "kg-honest-membership", "status": "partial", "criterion": "Membership says what holds a member: a pair whose links sum below 0.15 does not vote; authorship votes only together with a shared word; a member of a coherent theme that carries none of its words and has less than half its weight inside is released as a singleton; two coherent communities with the same theme words and a link between them are one. Found on the second round of the owner's flags (WORKLOG 2026-11-06).", "gap": "A stray held by its only link stays a member (shown last, never as the theme). On the real collection 13.9% of theme members still carry no theme word (27.3% in 1.3), and released items rank low as bridges because a singleton is a small corner; a brand word that names two technologies still pairs two unrelated ads." },
+        { "id": "kg-cross-source-subject", "status": "partial", "criterion": "A text or concept connection between items of different sources rests on a word that is the subject of one of them: it stands in a title head (before ' - ', ':', '(' ...), it is not a format word (film, official, documentary, trailer, video), a concept-only connection needs a word both items name in their title or as a one-word tag, and one word alone is never a word far more often used in passing than named (genericness). Found on the second round of the owner's flags (WORKLOG 2026-11-06).", "gap": "A word both items name in two senses still connects them; headline words of sources without descriptions (most videos) look specific to the genericness rule. A good pair that only shares a word inside a compound tag is lost (a few on the real collection)." },
+        { "id": "kg-specific-single-word", "status": "partial", "criterion": "ONE shared subject word connects two items of different sources (or two items that are nothing but a headline) only when it is specific — a model name (letters and digits) or a name written as one where capitals carry information — or (between two bare headlines of one source) has one sense there (the items that name it share other words), or a second shared word corroborates it. A term spelt camelCase two different ways (MiRa/MiRA) is two words; a tier word (Pro, Max, Mini, Air) never connects alone, but counts beside the same word in both titles (QMS Lite); a name a title writes split (Vexa 360) is the one word the collection writes elsewhere. Found by a verifier's random sample of the owner's cross-source pairs (WORKLOG 2026-11-06, graph 1.5; 2026-11-11, graph 1.5.1).", "gap": "Right pairs on one common word go with the wrong ones (bench GIVEN_UP, reported on every bench run: a filament clip and a filament guide); a brand never written mid-sentence is not seen as a name, nor an acronym; a second word that one item names and the other says in passing does not corroborate (measured: relaxing it adds about as many wrong pairs as right); on the owner's collection a seeded sample of 30 cross-source pairs (1.5.1) is 2 wrong and 5 borderline." },
+        { "id": "kg-headline-not-theme", "status": "partial", "criterion": "Items that carry nothing but a headline and share only a headline word (solved, impossible, introducing) or a phrase of everyday words (billion dollar, changes everything, beginner tutorial) form no theme and no connection; one channel's habit is no subject either.", "gap": "Everyday means written lower case in the collection's prose, so a two-word topic of everyday words between bare headlines is lost too (open source, robot dog on the owner's collection), and a cliché word no prose uses passes (2 two-member themes left, graph 1.5.1)." },
+        { "id": "kg-bridges-one-per-discovery", "status": "tested", "criterion": "One discovery is one bridge: at most one bridge per evidence word (besides tier and measure words), so the list is a tour, not five pairs of one product family." },
+        { "id": "kg-sense-is-the-pairs", "status": "tested", "criterion": "Across sources a word's main sense in the collection never vouches for one pair: one common word connects two items of different sources only when it is a name or a model, or the pair itself shares a second word. Found on a fresh seeded sample of the owner's cross-source pairs (WORKLOG 2026-11-10, graph 1.5): a word's main sense carried its minority senses along." },
+        { "id": "kg-bridges-strength-over-size", "status": "tested", "criterion": "A bridge's surprise counts the size of its corners only up to eight members, so a strong exact pair between small corners is not outranked by a weak pair between two big themes." },
+        { "id": "kg-owner-verdicts", "status": "partial", "criterion": "The owner's exported verdicts (stashling-judgments v1) score a graph at runtime: every UP bridge stays connected, every DOWN bridge leaves the top of the list; two everyday words that both items name are corroboration, as the owner judged.", "gap": "Run against the owner's file outside the repo (never committed); the box does not run it yet, and only bridge verdicts are scored." },
+        { "id": "kg-fold-accents", "status": "tested", "criterion": "German letters fold as German writes them (ä→ae, ß→ss); every other accent is dropped (å→a, é→e), so one name spelt with and without its accent is one word." },
+        { "id": "kg-portable-export", "status": "partial", "criterion": "The graph leaves Stashling as JSON-LD with typed, evidenced relations and as Markdown with wikilinks.", "gap": "GraphML for Gephi (obt/docs/ARCHITECTURE.md:79) is not written." },
+        { "id": "kg-user-confirm-reject", "status": "decision", "criterion": "The human can confirm or reject a suggested connection, and a rejected one never comes back.", "decision": "ADR-0008: where persisted user edges live (user zone vs attr rows) and how a rejection is stored." },
+        { "id": "kg-provenance-mapping", "status": "decision", "criterion": "openbrowsertabs' attr and edge rows (user > cloud_batch > local_llm > local_rules, created_at) import with a defined mapping onto Stashling's sources and observedAt.", "decision": "Which Stashling source each obt source maps to." }
+      ]
+    },
+    {
+      "id": "mws",
+      "name": "Source goals: makerworld-suite",
+      "vision": "Catalogue, explore, and decide what to 3D-print.",
+      "ref": "mws/README.md:3",
+      "criteria": [
+        { "id": "mws-usermeta-pass-through", "status": "tested", "criterion": "Every userMeta key, known or not, survives every round trip." },
+        { "id": "mws-downloads-printed-proxy", "status": "tested", "criterion": "Membership in 'downloads' never sets user.printed." },
+        { "id": "mws-punctuation-insensitive-search", "status": "open", "criterion": "Search for 'csgo' finds 'CS:GO' and 'tec9' finds 'TEC-9'; matching is word-start on title and tags." },
+        { "id": "mws-related-relation-vocab", "status": "open", "criterion": "user.related.relation is one of goes-with, part-of, alternative, remix-of, requires; anything else is kept and flagged." },
+        { "id": "mws-thumbnail-bundle-v1", "status": "open", "criterion": "If Stashling produces thumbnail bundles, each is gzip(NDJSON) of {modelId, mime, b64} without a data: prefix." },
+        { "id": "mws-today-recommender", "status": "open", "criterion": "score = 0.4·cos(model, taste) + 0.5·cos(model, session) + 0.3·quality with a tag-overlap fallback; a left swipe never resurfaces." },
+        { "id": "mws-embedding-same-model-only", "status": "decision", "criterion": "Vectors from different models or dimensions are never compared; a model change invalidates cached vectors.", "decision": "Same as obt-semantic-embeddings: whether there is a vector sidecar at all." },
+        { "id": "mws-semantic-find-similar", "status": "decision", "criterion": "MiniLM 'Smart' search ranks related concepts well above unrelated ones; CLIP visual find-similar.", "decision": "Same as obt-semantic-embeddings." }
+      ]
+    },
+    {
+      "id": "gk",
+      "name": "Source goals: grosse-kleinanzeigen",
+      "vision": "Behält Preise auch nach Löschung/Reservierung als Historie.",
+      "ref": "gk/README.md:9-10",
+      "criteria": [
+        { "id": "gk-price-history-survives", "status": "tested", "criterion": "Each price change is logged from and to; ended ads keep their last price; a price series spans the first change to the current value." },
+        { "id": "gk-sell-side-reference", "status": "partial", "criterion": "For a saved search, asking prices and ended-ad last prices are kept apart, giveaways excluded, and a band shown only with enough evidence and an on-screen caveat.", "gap": "The caveat is UI text; the model test cannot see it." },
+        { "id": "gk-full-snapshot-left", "status": "tested", "criterion": "'Left the list' is recorded only from a complete capture; more than half leaving at once is not believed." },
+        { "id": "gk-capture-never-silent", "status": "tested", "criterion": "A page that renders N rows but parses to 0 is reported as parsed-short, never as an empty list." },
+        { "id": "gk-classification-accessory", "status": "tested", "criterion": "Ads group by product classification; an accessory-only ad is excluded from group statistics and alerts but stays visible.", "note": "Replaces the weighted-Jaccard 0.42 grouping, which gk itself abandoned (gk/DEVLOG.md:356-360). Ported in packages/connectors/src/plugins/kleinanzeigen-market.js; agrees with grosse-kleinanzeigen on 100% of its own test titles and of the owner's real titles. The product rules themselves are the owner's and load from a local file." },
+        { "id": "gk-price-drop-alert", "status": "partial", "criterion": "A price drop on a saved, active ad notifies; a gone ad does not.", "gap": "Alerts are computed into the box's market sidecar; nothing delivers a notification yet (see gk-out-of-browser-alerts)." },
+        { "id": "gk-similar-search-link", "status": "tested", "criterion": "For an ended ad, a 'search similar' URL is built from the learned location id and a 12 km radius." },
+        { "id": "gk-out-of-browser-alerts", "status": "field", "criterion": "A push alert fires within seconds of a price drop.", "verify": "Not built on the box yet; the explorer shows drops as badges." },
+        { "id": "gk-spec-fields-provenance", "status": "tested", "criterion": "Every extracted product spec field (line, chip and tier, RAM, storage, screen, year, …) carries its value, its source (title, description, attributes or image), a confidence and the text it came from; a field nobody stated is absent, and the one inference (an untiered chip is the base chip) is marked and replaced by a stated tier.", "ref": "docs/MARKET-SPECS.md" },
+        { "id": "gk-spec-traps", "status": "tested", "criterion": "Values in compatibility, comparison, replacement and extras phrases, ranges and bounds, negations (up to their noun only), foreign storage (USB stick, external disk), drive counts, rated battery cycles, purchase dates and cut-off text are not read as the item's spec, in German and English; text is cut only where the site cut it (a title at its 65-character limit, a snippet's ellipsis) and only once, so a whole last word still counts; a listing of several devices, including a Mac next to an iPad or iPhone for sale, gets no product key." },
+        { "id": "gk-spec-conflicts-reported", "status": "tested", "criterion": "Different values for one field from different places leave the field absent and list every value with its sources; only the product line is kept from the title. Less specific values (MacBook vs MacBook Pro, inferred vs stated tier) refine instead of conflicting." },
+        { "id": "gk-spec-price-group-split", "status": "tested", "criterion": "With splitBySpec (the box default), a product family whose watched ads show at least two complete material specs (Mac: line, chip, RAM) rates a spec with at least three asking prices of its own as its own group with its own median; ads with no known material spec stay under the family id; an anchor applies only to the id it was set for. Off, the grouping is grosse-kleinanzeigen's.", "note": "On the owner's watchlist no spec has three asking prices yet (most watched Macs have ended), so nothing splits there today; a product key is what an outside price lookup would need." },
+        { "id": "gk-spec-split-keeps-ratings", "status": "tested", "criterion": "Splitting by spec never costs a rating: a spec too thin to rate on its own, an ad whose RAM or chip is unknown (never a group of its own) and a split that would leave a bundle variant below the minimum all stay under the family id, rated against the whole family and marked 'Vergleich über ähnliche Konfigurationen', with the ad's own spec still shown.", "note": "The first split turned 62 groups into 82 (15 of 24 split groups single ads) and cut rated ads from 29 to 26 on the owner's data; now 62 groups and 29 rated." },
+        { "id": "gk-spec-description-kept", "status": "partial", "criterion": "The full description the companion kept reaches the spec extraction on the box (ext.description from the migration, or the migrated raw record).", "gap": "A later tile sweep replaces ext and summary, so a full description survives only until the ad is sighted again (WORKLOG open decision 2)." },
+        { "id": "gk-spec-from-images", "status": "open", "criterion": "Where text leaves a price field missing, an owner-opted-in box step reads the ad's photos (OCR first, a vision model only if configured, cost-capped), records values as source image with the photo's number, and never overrides a text value without reporting the conflict.", "ref": "docs/MARKET-SPECS.md" }
+      ]
+    },
+    {
+      "id": "awl",
+      "name": "Source goals: actually-watch-later",
+      "vision": "Keeps your own copy, including the parts YouTube takes away.",
+      "ref": "awl/README.md:17",
+      "criteria": [
+        { "id": "awl-absence-only-when-finished", "status": "tested", "criterion": "Only a complete capture may record that something left; an incomplete one accuses nothing.", "ref": "awl/test/collection.test.js:63" },
+        { "id": "awl-nothing-ever-deleted", "status": "tested", "criterion": "An item missing from a later capture stays as a record; the collection never shrinks." },
+        { "id": "awl-coverage-in-popup", "status": "open", "criterion": "After every capture the popup reports per-field coverage percentages." },
+        { "id": "awl-rows-only-capture", "status": "open", "criterion": "The capture ships row chunks with svg and style stripped, not the whole document." }
+      ]
+    },
+    {
+      "id": "extension",
+      "name": "Browser extension (MV3)",
+      "vision": "It asks for permission on that host at that moment, not at install.",
+      "ref": "README.md:73-74; docs/decisions/0005-permissions-are-optional-by-default.md",
+      "criteria": [
+        { "id": "ext-permission-at-use", "status": "tested", "criterion": "Collect refuses and reads nothing without the host permission; describeTab reports connector, list and permission state.", "note": "The manifest itself is checked by scripts/check-extension.mjs in CI." },
+        { "id": "ext-store-zones-and-raw", "status": "tested", "criterion": "The store merges through core, never clobbers user, keeps raw apart, drops and records an oversize raw without truncating it or destroying a good stored body." },
+        { "id": "ext-roundtrip-and-guards", "status": "tested", "criterion": "Export then import round-trips; import is non-destructive; a stale snapshot is refused; the generation survives a wipe." },
+        { "id": "ext-render-safety", "status": "tested", "criterion": "Data reaches the DOM only as escaped text; liveness classes are whitelisted; only absolute http(s) URLs become links." },
+        { "id": "ext-heartbeat-not-lock", "status": "open", "criterion": "Run status is a heartbeat; a stale heartbeat reads as restartable; nothing behaves as an unreleasable lock." },
+        { "id": "ext-known-races", "status": "open", "criterion": "An import during a collect does not revert the collect; clearAll cannot interleave with a collect." },
+        { "id": "ext-loads-in-chrome", "status": "partial", "criterion": "extension/ loads unpacked in Chrome with no entry on the error list: no top-level \"_\" name, no MV2-only manifest key; the Firefox manifest is derived and differs only in the background key.", "gap": "Checked statically against Chromium's rules (file_util.cc, _manifest_features.json); no real Chrome loads it in CI: branded Chrome 137+ ignores --load-extension and Chrome for Testing would be a dependency." },
+        { "id": "ext-real-browser", "status": "field", "criterion": "Injection, auto-scroll on a virtualised list and the permission prompt work in real Chrome.", "verify": "GUIDE.md first-run checklist on the box; doctor.sh." }
+      ]
+    },
+    {
+      "id": "edge",
+      "name": "Edge host (hosts/edge-linux)",
+      "vision": "The edge is the only acquirer, and it is a complete product on its own.",
+      "ref": "hosts/edge-linux/GUIDE.md:4-5; docs/decisions/0007-edge-collectors-optional-hub.md",
+      "criteria": [
+        { "id": "edge-minrows-mandatory", "status": "tested", "criterion": "A target without an integer minRows >= 1 is rejected, all config problems are reported at once, and placeholder targets ship disabled." },
+        { "id": "edge-completeness-gates", "status": "tested", "criterion": "A capture is believed only if it settled, the page rendered at least minRows and the parser kept at least minRows; otherwise not-settled, truncated or parsed-short. A capture that is not believed may add items but never records that anything left." },
+        { "id": "edge-needs-human", "status": "tested", "criterion": "A final URL on a login, consent, rate-limit, challenge or captcha page yields needs-human; a saved search whose slug merely contains such a word does not. The box never tries to pass the wall." },
+        { "id": "edge-history-semantics", "status": "tested", "criterion": "A first sighting is 'new', not a change; a metric appearing is not a change; left/joined only from complete captures with a silent first baseline; a corrupt state file stops the run." },
+        { "id": "edge-lock-and-id", "status": "tested", "criterion": "A stale or unparseable lock is reclaimed; the extension id is derived without a running worker; another extension's worker is never adopted." },
+        { "id": "edge-thumbs-ssrf", "status": "tested", "criterion": "Only allowlisted https CDN hosts are fetched; redirects and non-images are refused; ids cannot escape the cache directory." },
+        { "id": "migrate-one-time-path", "status": "tested", "criterion": "An export of grosse-kleinanzeigen or makerworld-suite becomes interchange the box imports once: ids and canonicalUrls equal what the connectors give the same thing on the next sweep, price history arrives as change-log events, and nothing is invented — no seeded defaults as the human's word, no tombstone from a blocked status check." },
+        { "id": "edge-graph-after-sweep", "status": "tested", "criterion": "After every sweep the graph sidecar is rebuilt with related items, the digest against the previous sidecar, the stack and communities; a torn or missing previous sidecar means 'nothing to compare', never an error." },
+        { "id": "edge-export-is-the-point", "status": "open", "criterion": "exports/latest.jsonl parses with fromJsonl, passes `stashling verify` with zero problems, and round-trips.", "ref": "hosts/edge-linux/doctor.sh; bootstrap.sh" },
+        { "id": "edge-real-hardware", "status": "field", "criterion": "The full stack runs on the M720q: VNC, logged-in Chrome, timers, doctor.sh green.", "verify": "bootstrap.sh then doctor.sh on the box; GUIDE.md section 'First test run'." }
+      ]
+    },
+    {
+      "id": "explorer",
+      "name": "Explorer (apps/explorer)",
+      "vision": "If this app can be built on the export alone, so can yours.",
+      "ref": "apps/explorer/README.md:8-9",
+      "criteria": [
+        { "id": "exp-export-only", "status": "tested", "criterion": "A static scan proves the served app and server.mjs import nothing from packages/; the demo builder is the one explicit exception." },
+        { "id": "exp-reads-interchange", "status": "tested", "criterion": "Items and meta are read, unknown types ignored, malformed lines counted, a torn last event line skipped." },
+        { "id": "exp-graph-sidecar-optional", "status": "tested", "criterion": "The graph sidecar is read only when it says what it is; without one the explorer still works, just without connections." },
+        { "id": "exp-graph-fits-export", "status": "tested", "criterion": "A graph older than the export on screen is shown as stale, and nothing in it points at an item that has left the export; a local file never borrows the box's graph." },
+        { "id": "exp-badges-backed-by-observation", "status": "tested", "criterion": "Every signal (price drop, reserved, ended, left, new) comes from an observation; 'new' means arrived after the first capture." },
+        { "id": "exp-generic-facets", "status": "tested", "criterion": "Facets come from the data alone; a range excludes items without the metric; sorting puts them last in both directions." },
+        { "id": "exp-server-hardening", "status": "tested", "criterion": "GET/HEAD only; a foreign Host header is refused; strict CSP and nosniff; nothing outside public/ and the data routes." },
+        { "id": "exp-thumbs-index", "status": "tested", "criterion": "The server lists picture counts per cached source (no file names); the page asks the cache only for sources it holds, or learns per source from one probe, so an uncached source costs no 404s." },
+        { "id": "exp-url-state", "status": "open", "criterion": "View state (source, view, filters, selection) round-trips through the URL, so a view is bookmarkable." },
+        { "id": "exp-feed-from-evidence", "status": "tested", "criterion": "Every Entdecken card (connection, theme, creator, price moment, stack, new, rediscovered) and its hook sentence come from observed fields; a same-source pair, an incoherent theme, a gone item's price or an accessory deal is never a card; a drop says whether Stashling observed it or the seller states it and strikes that one old price; a deal saves at least 15 € against a median of at least 30 €; \"new\" is measured from now; nothing claims a viewing or saving date no field records." },
+        { "id": "exp-feed-interleaved", "status": "tested", "criterion": "The Entdecken feed never shows an item twice and shows a kind (drop and deal count as one) at most once in any four consecutive cards while another kind is left." },
+        { "id": "exp-feed-deterministic", "status": "tested", "criterion": "The feed is seeded by the day: the same day gives the same feed, another day reshuffles it, cards seen on an earlier day sink, where seen means in view for a second, not merely rendered; the feed logic uses no clock and no Math.random." },
+        { "id": "exp-feed-judgments", "status": "tested", "criterion": "A thumbs-down hides its card for good (undo withdraws it); verdicts export as stashling-judgments v1 with ids, kind, verdict, the edge or theme and the time, so they can become bench data." },
+        { "id": "exp-feed-scroll-stable", "status": "partial", "criterion": "Scrolling Entdecken only appends: no scroll, dwell or verdict rebuilds the feed or removes a card; j/k step from the card on screen (a focus left off screen is ignored), never back on j, and a held key moves on from the pending target; the arrow keys scroll natively; a wheel over the open detail does not scroll the feed.", "gap": "The pure step logic and the source rules are tested; the scroll itself was measured in a real browser on the owner's box (2026-11-10: all 150 cards at 1280 px and 66 at 375 px under steady wheel input, scrollY only growing, layout shift 0 after the view switch, 0 cards removed), not in CI. Native arrow-key scrolling could not be driven by the test browser." },
+        { "id": "exp-feed-step-reading-line", "status": "tested", "criterion": "j/k use one reading line, the line a step parks a card on (STEP_PARK px under the header): j never returns the card parked there or an earlier one and k never that card or a later one, whatever card the focus was left on, so n presses move n cards." },
+        { "id": "exp-feed-no-repeat-hook", "status": "tested", "criterion": "No two Entdecken cards within HOOK_WINDOW (8) share a hook sentence: a card takes the first of its hook variants not yet said, each variant adding only a recorded fact (source, price, theme, shared words, what deciding costs), and a card with none left is dropped rather than crowded in; reserved ads are capped at two a day, and a seller-stated cut needs at least 10 % and 10 €." },
+        { "id": "exp-feed-up-exempt", "status": "tested", "criterion": "A card the owner voted thumbs-up is exempt from the per-kind caps and the daily rotation (it stays eligible and does not use up a cap's places), yet is shown at most once per feed and never with an item another card already shows." },
+        { "id": "exp-raum-lod", "status": "tested", "criterion": "Raum: what a card shows follows its width on screen (under 26 px its colour, under 130 px its picture and title, under 300 px a browser-tab card, then what the page said and why), and every grouping (kind, theme, site, device, age) gives every shown card exactly one cell inside its island, with no two islands overlapping; a theme with one member in view goes back to its kind." },
+        { "id": "exp-raum-kinds", "status": "tested", "criterion": "Raum: what a tab is (deal, product, test, video, article, project, inspiration, place, social, search, other) comes from rules over its host, address, title and what its page said, every answer carries its evidence, and the Black Week lens keeps shopping relevance of at least 0.5 while an expired deal drops below it; a price is read from a title only when it is written with a currency." },
+        { "id": "exp-raum-camera", "status": "tested", "criterion": "Raum: zooming keeps the world point under the cursor fixed, a fit shows its rectangle whole and clear of an open side panel, the camera cannot lose the plane, a far flight zooms out on the way (van Wijk & Nuij) and ends exactly at its target, and arrow keys walk the grid and then to the nearest island in that direction." }
+      ]
+    },
+    {
+      "id": "tv",
+      "name": "Stashling TV (apps/tv, hosts/firetv)",
+      "vision": "Watch Later as linear television: you do not pick a video, you tune in — and zap.",
+      "ref": "apps/tv/README.md:3-5",
+      "criteria": [
+        { "id": "tv-channels-from-collection", "status": "tested", "criterion": "Channels are built from what the box already knows — coherent graph themes with enough videos, creators saved several times, short and long, and everything as channel 1; only YouTube items with an id and a length that are not gone are scheduled, and it works without a graph." },
+        { "id": "tv-linear-schedule", "status": "tested", "criterion": "A channel plays its videos in a fixed order against the wall clock, in a loop: tuning in lands mid-video, zapping away and back finds it moved on; the order is seeded by the day and the channel (stable all day, reshuffled tomorrow); skip and restart move that channel's clock; a video that will not play leaves the programme; no clock and no Math.random inside the schedule." },
+        { "id": "tv-zap-preload", "status": "tested", "criterion": "The channels a zap is likely to land on have a cued player before the key is pressed: the direction last zapped in first, wrapping at the ends, as many as the device affords (one on a stick).", "ref": "apps/tv/public/lib/channels.js preloadPlan; apps/tv/public/tv.js preload" },
+        { "id": "tv-serves-the-least", "status": "tested", "criterion": "The channel list carries per video the id, title, creator and length, and nothing else of the collection: no other source, no user zone, no sightings, no metrics." },
+        { "id": "tv-server-hardening", "status": "tested", "criterion": "The TV server may sit on the LAN: a foreign Host header is refused (also the wildcard bind address), GET/HEAD plus the like and vote POSTs only, nothing outside public/ and its data routes; the CSP allows scripts from itself only and frames from YouTube's embed hosts only; the referrer is origin-only." },
+        { "id": "tv-live-sync", "status": "tested", "criterion": "The television follows Watch Later: `stashling collect --every N` (at least 5 minutes) reuses the tab showing the list, replaces the output in one step and stops on a login wall or challenge after the first round; the TV server rebuilds the channel list when its input changes and stamps it; the page polls the stamp and swaps channels without touching the video on screen; what arrived since earlier builds is channel 2, the first look at a list calls nothing new, and the dates stay on the server.", "ref": "packages/cli/src/cmd-collect.js follow; apps/tv/server.mjs channelSource; apps/tv/public/tv.js swapChannels" },
+        { "id": "tv-like", "status": "tested", "criterion": "Two presses of OK within 350 ms like (or unlike) what is on screen, one press acts after the window; the like is the server's only write: same-origin, JSON, at most 1 KB, only a video on a channel, appended to likes.jsonl; the banner marks liked videos." },
+        { "id": "tv-like-on-youtube", "status": "decision", "criterion": "A like on the television also becomes a like on YouTube.", "decision": "Two routes, neither built: the YouTube Data API (videos.rate) with an OAuth sign-in by the owner and a token kept on the box, or the box's signed-in Chrome clicking Like from likes.jsonl. The second acts on the owner's account; the owner decides before it is built or tried." },
+        { "id": "tv-static-export", "status": "tested", "criterion": "--export writes the page and the channel list for any static file server; without an export there is no channel list, said as such." },
+        { "id": "tv-zap-is-fast", "status": "field", "criterion": "A zap to a cued channel shows moving pictures in one to two seconds.", "verify": "Measured twice on the owner's laptop on 2026-11-14 in the preview browser: 1.07 s and 1.82 s to state 'playing' with a visible window; a hidden window stalls in 'buffering'. Not measured on a stick." },
+        { "id": "tv-on-fire-tv", "status": "field", "criterion": "The wrapper APK installs on a Fire TV stick, opens the page from the home network, plays with sound without a click, and every remote key reaches the page.", "verify": "hosts/firetv/README.md: build, adb install, first start. 2026-11-15 on a Fire TV Stick 4K (Fire OS 8.1): installs, loads the page, channel 1 plays and Android reports a media audio stream, measured over adb. Every remote key: not yet confirmed by the owner." },
+        { "id": "tv-back-and-scrub", "status": "tested", "criterion": "◀ goes back like a music player: in the first five seconds to the video before (so a skip by mistake is one press away), later to the start of this one; ▶ skips; holding ◀ or ▶ scrubs inside the video, faster the longer it is held, and lands where the banner showed on release; ⏪ ⏩ move 30 s. The wrapper sends ◀ ▶ on release so a hold can scrub.", "ref": "apps/tv/public/lib/channels.js shiftFor, backAction, scrubStep; apps/tv/public/tv.js back, scrub; hosts/firetv MainActivity.dispatchKeyEvent" },
+        { "id": "tv-channel-votes", "status": "tested", "criterion": "In the guide, ◀ / ▶ on a theme channel say whether the video it shows belongs there; the same key again takes it back. The vote is a write like the like (same origin, JSON, 1 KB, a theme channel of this build and its video), appended to votes.jsonl with the channel's id, kind and name; a \"passt nicht\" takes the video off that theme channel at the next build and nowhere else; creator and length channels are not voted on.", "ref": "apps/tv/server.mjs vote, readVotes; apps/tv/public/lib/channels.js buildChannels votes" },
+        { "id": "tv-votes-tune-graph", "status": "open", "criterion": "The channel votes improve the grouping itself, not only the channel they were cast on: votes.jsonl becomes golden pairs for packages/graph/bench (same-theme / not-same-theme), and the graph's theme parameters are tuned against them with the bench as the judge." },
+        { "id": "tv-no-captions", "status": "field", "criterion": "No subtitles unless asked for: the player's language follows the page, and captions an upload switches on by itself are unloaded at every start of play (?cc=1 keeps them).", "verify": "Seen on the stick 2026-11-15: some videos showed Chinese captions. Fix: hl / cc_lang_pref / cc_load_policy=0 plus unloadModule('captions') on play. Not yet confirmed on the stick." },
+        { "id": "tv-adverts", "status": "decision", "criterion": "What the set does about YouTube's adverts.", "decision": "The official embedded player may show adverts, and a DNS blocker (Pi-hole) cannot remove them: they come from the same hosts as the video. Options for the owner: accept them; YouTube Premium (does not reach the cookie-less embed; ?yt=cookie in a signed-in browser may, untested); or not at all. Stashling does not strip adverts from the player." }
+      ]
+    }
+  ]
+}
