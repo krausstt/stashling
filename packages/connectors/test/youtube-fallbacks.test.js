@@ -44,6 +44,8 @@ const CASES = {
     { chunk: '<div class="ytBadgeShapeText">12:34</div>', expect: { text: '12:34', sec: 754 } },
     // AWL's row: no clock text anywhere, only the spoken form.
     { chunk: '<badge-shape aria-label="32 minutes, 18 seconds"></badge-shape>', expect: { text: null, sec: 1938 } },
+    // No overlay, no badge: the row's own aria-label ends with the length (German live rows, 2026-11).
+    { chunk: '<a id="video-title" aria-label="Erfundener Titel von Demo-Kanal 9 Minuten"></a>', expect: { text: null, sec: 540 } },
   ],
   index: [
     { chunk: '<div id="index-container"><span>7</span></div>', expect: '7' },

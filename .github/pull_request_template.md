@@ -10,6 +10,15 @@ Numbers beat adjectives. If this touches extraction, paste the before/after cove
 |---|---|---|
 |  |  |  |
 
+## Which promises this touches
+
+<!-- Criterion ids from docs/vision.json, e.g. edge-completeness-gates. New behaviour gets a new
+     criterion and a test tagged [vision:<id>]. See docs/VISION.md. -->
+
+- Criteria:
+- [ ] `npm run vision` passes, and every criterion this PR makes true is promoted in `docs/vision.json`
+- [ ] If this touches `packages/graph`: `npm run bench` passes, and an improvement is recorded with `--update`
+
 ## Checklist
 
 - [ ] `node --test` passes

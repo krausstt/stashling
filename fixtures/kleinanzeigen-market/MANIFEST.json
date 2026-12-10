@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "source": "kleinanzeigen-market",
+  "note": "SYNTHETIC. Stashling kleinanzeigen Items in the box's slim-export shape plus change-log events, every value invented. Read by packages/connectors/test/kleinanzeigen-market.test.js. The owner's real watchlist and market rules never enter the repository; see README.md.",
+  "files": [
+    {
+      "path": "ads.fixture.json",
+      "role": "committed",
+      "bytes": 31859,
+      "sha256": "3cbe21feb304ea5d625fb1a61115861af5e8d37b0b28326b71536b35d17c8eee",
+      "describes": "A watchlist with one product family across every sale state (active, reserved, deleted, unknown, unlisted, giveaway), printers with accessory plates, package variants, one-offs that fold into a catch-all, a lone one-off, and one saved search with asking, ended, giveaway, unknown and accessory listings; price cuts both shown by the site and recorded in the change log. README.md says what each row encodes.",
+      "regenerate": "Hand-authored. Edit directly; keep every value invented and every title starting with \"Synthetik\"."
+    }
+  ]
+}

@@ -9,6 +9,7 @@
   "workspaces": [
     "packages/core",
     "packages/connectors",
+    "packages/graph",
     "packages/cli"
   ],
   "scripts": {
@@ -18,8 +19,11 @@
     "sync": "node scripts/sync-extension.mjs",
     "sync:check": "node scripts/sync-extension.mjs --check",
     "extension": "node scripts/check-extension.mjs",
+    "package:extension": "node scripts/package-extension.mjs",
     "ui": "node scripts/ui-harness.mjs",
-    "check": "npm run sync:check && npm run extension && npm run fixtures && npm test"
+    "bench": "node packages/graph/bench/run.mjs",
+    "vision": "node scripts/vision.mjs",
+    "check": "npm run sync:check && npm run extension && npm run fixtures && npm test && npm run bench"
   },
   "repository": { "type": "git", "url": "https://github.com/krausstt/stashling.git" },
   "keywords": ["data-portability", "data-sovereignty", "browser-extension", "manifest-v3", "scraper", "collector", "local-first"]

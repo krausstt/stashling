@@ -17,6 +17,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { chromeRejectedKeys, reservedTopLevel } from './package-extension.mjs'
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)))
 const EXT = path.join(ROOT, 'extension')
@@ -44,13 +45,21 @@ try {
 if (manifest.manifest_version !== 3) fail(`manifest_version is ${manifest.manifest_version}, expected 3`)
 
 /**
- * Firefox has no background service worker at all (bug 1573659) and Safari's MV3 service-worker
- * debugging is broken, so a manifest that declares only `service_worker` ships a Chromium-only
- * extension by accident. Declaring BOTH is the documented portable form.
+ * `manifest.json` is the form Chrome loads without complaint: `background.service_worker` only.
+ * Declaring `background.scripts` beside it is MDN's portable form, but Chrome (121+) shows it on
+ * chrome://extensions as "'background.scripts' requires manifest version of 2 or lower". Firefox
+ * has no extension service worker (bug 1573659), so its event-page manifest is DERIVED from this
+ * one by scripts/package-extension.mjs instead of being declared here.
  */
 if (!manifest.background?.service_worker) fail('background.service_worker is missing (Chrome needs it)')
-if (!Array.isArray(manifest.background?.scripts) || !manifest.background.scripts.length) {
-  fail('background.scripts is missing — Firefox does not support service workers and needs the event-page form')
+for (const key of chromeRejectedKeys(manifest)) {
+  fail(`${key} is MV2-only in Chrome — it shows as an error on chrome://extensions; the Firefox `
+    + 'variant is derived by `node scripts/package-extension.mjs`, not declared in manifest.json')
+}
+
+// Chrome reserves top-level names starting with "_" (a non-recursive scan of the root).
+for (const name of reservedTopLevel(readdirSync(EXT))) {
+  fail(`extension/${name} starts with "_", which Chrome reserves — rename it`)
 }
 
 /**
@@ -84,7 +93,6 @@ const addRef = (p) => { if (typeof p === 'string' && p && !/^https?:/i.test(p)) 
 addRef(manifest.action?.default_popup)
 addRef(manifest.options_ui?.page)
 addRef(manifest.background?.service_worker)
-for (const s of manifest.background?.scripts ?? []) addRef(s)
 for (const i of Object.values(manifest.icons ?? {})) addRef(i)
 for (const cs of manifest.content_scripts ?? []) {
   for (const s of [...(cs.js ?? []), ...(cs.css ?? [])]) addRef(s)

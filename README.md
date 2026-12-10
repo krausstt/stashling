@@ -68,11 +68,18 @@ node packages/cli/bin/stashling.js verify watch-later.jsonl     # round-trip + c
 
 Run it in the browser:
 
-1. `chrome://extensions` → enable **Developer mode** → **Load unpacked** → pick `extension/`.
+1. `chrome://extensions` → **Developer mode** → **Load unpacked** → pick `extension/` (the folder).
 2. Open the list you want to keep (`youtube.com/playlist?list=WL`, `makerworld.com/.../likes`).
 3. Click the Stashling icon → **Collect**. It asks for permission on that host at that moment,
    not at install; an unused connector never holds access to a site you did not ask it to touch.
 4. **Export** writes the same JSONL the CLI reads.
+
+`extension/manifest.json` is the Chrome form (`background.service_worker` only), so Chrome lists
+no errors for it. Firefox has no extension service worker and needs `background.scripts`, so its
+manifest is derived, not kept by hand: `npm run package:extension` writes `dist/chrome/` and
+`dist/firefox/` (both without `test/` and `testing/`). In Firefox 140+: `about:debugging` →
+**This Firefox** → **Load Temporary Add-on** → pick `dist/firefox/manifest.json`. No name at the
+top level of `extension/` may start with `_` — Chrome reserves those names and refuses to load.
 
 ---
 

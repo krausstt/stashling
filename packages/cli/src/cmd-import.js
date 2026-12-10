@@ -9,6 +9,48 @@ import { shouldAccept, mergeBundle } from '../../core/src/interchange.js'
 import { plural, table } from './format.js'
 import { UsageError, EXIT } from './errors.js'
 
+/** The store `--into` names, or an empty one when it does not exist yet. */
+export async function readStore(into) {
+  return into && existsSync(into)
+    ? readBundle(into)
+    : { meta: null, items: [], attrs: [], signals: [] }
+}
+
+/**
+ * Decide and merge, without writing: the one import path every command shares (`import`,
+ * `tabs --into`). Returns `{ refused:true, … }` for a stale snapshot of this same store.
+ */
+export function planImport(store, incoming, { force = false } = {}) {
+  const localGeneration = Number(store.meta?.generation) || 0
+  const incomingGeneration = Number(incoming.meta?.generation) || 0
+  if (!force && !shouldAccept({ generation: localGeneration, lineage: store.meta?.lineage }, incoming.meta)) {
+    return { refused: true, localGeneration, incomingGeneration }
+  }
+  return {
+    refused: false,
+    localGeneration,
+    incomingGeneration,
+    // A store that has never been written adopts a lineage of its own, so that later snapshots
+    // OF IT are recognisable as such. Files from elsewhere carry their own and merge freely.
+    lineage: store.meta?.lineage ?? `store:${randomUUID()}`,
+    generation: Math.max(localGeneration, incomingGeneration) + 1,
+    merged: mergeBundle(store, incoming),
+  }
+}
+
+/** Write a planned import to the store, atomically (jsonl.js rule 2). */
+export async function writeStore(into, store, incoming, plan, io) {
+  const sink = openSink(into, io)
+  const written = await writeBundle(sink, {
+    items: plan.merged.items,
+    attrs: plan.merged.attrs,
+    signals: [...(store.signals ?? []), ...(incoming.signals ?? [])],
+    meta: { generation: plan.generation, lineage: plan.lineage },
+  })
+  await sink.end()
+  return written
+}
+
 export default {
   name: 'import',
   summary: 'merge an interchange file into a store, without deleting anything',
@@ -40,20 +82,12 @@ silently roll your collection back. --force overrides that.`,
       })
     }
 
-    const store = values.into && existsSync(values.into)
-      ? await readBundle(values.into)
-      : { meta: null, items: [], attrs: [], signals: [] }
+    const store = await readStore(values.into)
+    const plan = planImport(store, incoming, { force: values.force })
 
-    const localGeneration = Number(store.meta?.generation) || 0
-    const incomingGeneration = Number(incoming.meta?.generation) || 0
-
-    // A store that has never been written adopts a lineage of its own, so that later snapshots
-    // OF IT are recognisable as such. Files from elsewhere carry their own and merge freely.
-    const lineage = store.meta?.lineage ?? `store:${randomUUID()}`
-
-    if (!values.force && !shouldAccept({ generation: localGeneration, lineage: store.meta?.lineage }, incoming.meta)) {
+    if (plan.refused) {
       io.err('stashling: refusing a stale snapshot of this same store — incoming generation '
-        + `${incomingGeneration} is not newer than the store's ${localGeneration}\n`)
+        + `${plan.incomingGeneration} is not newer than the store's ${plan.localGeneration}\n`)
       if (!incoming.meta?.lineage) {
         io.err('  (the incoming file declares no lineage, so it is read as possibly being a\n'
           + '   snapshot of this store rather than a separate collection)\n')
@@ -62,7 +96,7 @@ silently roll your collection back. --force overrides that.`,
       return EXIT.FAILURE
     }
 
-    const merged = mergeBundle(store, incoming)
+    const { merged } = plan
 
     io.out(table(
       ['', 'items', 'attrs'],
@@ -90,16 +124,8 @@ silently roll your collection back. --force overrides that.`,
       return EXIT.OK
     }
 
-    const sink = openSink(values.into, io)
-    const written = await writeBundle(sink, {
-      items: merged.items,
-      attrs: merged.attrs,
-      signals: [...(store.signals ?? []), ...(incoming.signals ?? [])],
-      meta: { generation: Math.max(localGeneration, incomingGeneration) + 1, lineage },
-    })
-    await sink.end()
-    io.out(`wrote ${plural(written, 'record')} to ${values.into} `
-      + `(generation ${Math.max(localGeneration, incomingGeneration) + 1})\n`)
+    const written = await writeStore(values.into, store, incoming, plan, io)
+    io.out(`wrote ${plural(written, 'record')} to ${values.into} (generation ${plan.generation})\n`)
     return EXIT.OK
   },
 }

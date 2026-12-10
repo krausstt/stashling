@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Stashling Raum</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="raum.css">
+</head>
+<body>
+<canvas id="world" aria-label="Karte deiner offenen Tabs. Zoomen mit Plus und Minus, Pfeiltasten bewegen, Enter öffnet."></canvas>
+
+<header class="bar" id="bar">
+  <a class="brand" href="./" title="Zur Liste (Stashling Explorer)"><span class="mark" aria-hidden="true"></span><span class="brand-name">Raum</span></a>
+  <div class="seg" id="scope" role="group" aria-label="Was zeigen"></div>
+  <button id="lens" class="lens" type="button" aria-pressed="false" title="Nur Deals, Produkte, Tests und alles mit Preis (B)">Black Week</button>
+  <div class="seg" id="grouping" role="group" aria-label="Anordnen nach"></div>
+  <label class="search">
+    <input id="q" type="search" placeholder="Suchen …" aria-label="Suchen" autocomplete="off" spellcheck="false">
+    <span id="hits" class="hits" aria-live="polite"></span>
+  </label>
+  <button id="shortlist-btn" class="pill" type="button" title="Gemerkt (★)">★ <span id="star-count">0</span></button>
+  <button id="help-btn" class="pill icon" type="button" aria-label="Hilfe" title="Hilfe (?)">?</button>
+</header>
+
+<nav id="legend" class="legend" aria-label="Arten ein- und ausblenden"></nav>
+
+<div id="status" class="status" aria-live="polite"></div>
+<canvas id="minimap" class="minimap" aria-hidden="true"></canvas>
+<div id="zoom" class="zoombtns">
+  <button type="button" data-z="in" aria-label="Hineinzoomen">+</button>
+  <button type="button" data-z="out" aria-label="Herauszoomen">−</button>
+  <button type="button" data-z="fit" aria-label="Alles zeigen">⤢</button>
+</div>
+
+<aside id="detail" class="detail" hidden aria-labelledby="d-title"></aside>
+<aside id="shortlist" class="detail sheet-list" hidden aria-label="Gemerkt"></aside>
+
+<div id="coach" class="coach" hidden></div>
+<div id="help" class="help" hidden role="dialog" aria-modal="true" aria-label="Hilfe"></div>
+<div id="toast" class="toast" hidden aria-live="polite"></div>
+
+<section id="empty" class="empty" hidden>
+  <h1>Noch nichts im Raum</h1>
+  <p id="empty-why" class="muted"></p>
+  <p>Tabs vom Telefon holen: <code>stashling tabs --dir &lt;ordner&gt; --into &lt;store.jsonl&gt;</code> — Anleitung in <code>docs/TABS-GUIDE.md</code>.</p>
+  <label class="file">
+    <input id="file" type="file" accept=".jsonl,.ndjson,application/x-ndjson">
+    <span>Oder einen Stashling-Export (.jsonl) öffnen …</span>
+  </label>
+  <p class="muted small">Die Datei wird nur in diesem Browser gelesen und nirgendwohin gesendet.</p>
+</section>
+
+<script type="module" src="raum.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Synthetik Drucker X Pro mit Zubehör | kleinanzeigen.de</title>
+<link rel="canonical" href="https://www.kleinanzeigen.de/s-anzeige/synthetik-drucker-x-pro/1000000001-168-6411">
+</head>
+<body>
+<!-- SYNTHETIC. Reproduces the structure of a Kleinanzeigen ad page as read by the original
+     parser's SEL table (#viewad-title, #viewad-price, #viewad-description-text,
+     .addetailslist--detail). Every id, name, price and place is invented. -->
+<div id="viewad-main">
+  <h1 id="viewad-title" class="boxedarticle--title">Synthetik Drucker X Pro mit Zubehör</h1>
+  <h2 id="viewad-price" class="boxedarticle--price">800 € VB</h2>
+  <div id="viewad-locality">80331 Altstadt</div>
+
+  <ul class="addetailslist">
+    <li class="addetailslist--detail">Zustand<span class="addetailslist--detail--value">Sehr Gut</span></li>
+    <li class="addetailslist--detail">Versand<span class="addetailslist--detail--value">Versand möglich</span></li>
+    <li class="addetailslist--detail">Art<span class="addetailslist--detail--value">3D-Drucker</span></li>
+  </ul>
+
+  <p id="viewad-description-text" class="text-force-linebreak">Verkaufe meinen Testdrucker
+  mit viel Zubehör. Läuft einwandfrei, nur Abholung oder Versand.</p>
+
+  <!-- A recommendation block that MENTIONS the gone-marker wording in an unrelated sentence
+       would be a false tombstone. It does not appear here on purpose; the test for that case
+       builds its page inline so the expectation sits next to the input. -->
+  <section class="similar-ads">
+    <article class="aditem" data-adid="1000000099">
+      <h2><a href="/s-anzeige/synthetik-anderes-ding/1000000099-1-2">Synthetik Anderes Ding</a></h2>
+    </article>
+  </section>
+</div>
+</body>
+</html>

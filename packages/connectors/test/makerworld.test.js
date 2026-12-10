@@ -43,12 +43,12 @@ test('the connector is structurally valid', () => {
   assert.deepEqual(validateConnector(mw), [])
   assert.equal(mw.id, 'makerworld')
   assert.equal(mw.kind, 'model')
-  assert.equal(mw.acquisition.scope, 'js-design-card')
+  assert.equal(mw.acquisition.scope, '.js-design-card')
 })
 
 // ── listing ───────────────────────────────────────────────────────────────────
 
-test('listing: one card per model, deduplicated, in the source order', () => {
+test('listing: one card per model, deduplicated, in the source order [vision:mw-dedup-modelid-order]', () => {
   assert.equal(cards.length, 6, '8 card divs: one is a skeleton, one is a duplicate')
   // Indices repeat across lists — the `likes` grid and the `downloads` grid each start at 0.
   // They are per-list positions, not a global sequence, which is why `order` is keyed by list.
@@ -56,19 +56,19 @@ test('listing: one card per model, deduplicated, in the source order', () => {
   assert.equal(new Set(cards.map((c) => c.modelId)).size, cards.length)
 })
 
-test('listing: first occurrence wins, so the pinned position survives', () => {
+test('listing: first occurrence wins, so the pinned position survives [vision:mw-dedup-modelid-order]', () => {
   // 9000001 appears at index 0 and again at index 47 further down the grid.
   assert.equal(byModel.get('9000001').index, 0)
   assert.equal(cards.filter((c) => c.modelId === '9000001').length, 1)
 })
 
-test('listing: a numeric from-token becomes collection:{id}', () => {
+test('listing: a numeric from-token becomes collection:{id} [vision:mw-lists-vocabulary]', () => {
   assert.equal(byModel.get('9000001').list, 'likes')
   assert.equal(byModel.get('9000003').list, 'downloads')
   assert.equal(byModel.get('9000004').list, 'collection:10129261')
 })
 
-test('a collection is filed under its OWN id, not the family name', async () => {
+test('a collection is filed under its OWN id, not the family name [vision:mw-lists-vocabulary]', async () => {
   // Every host reads `lists[].instanceId` and falls back to `lists[].id`. This connector spelled
   // it `resolveId`, so the fallback fired and every collection landed under the family name
   // `collection` — silently, because falling back is legitimate behaviour.
@@ -119,6 +119,24 @@ test('listing: a card carries no counters, so metrics is EMPTY rather than zero-
   assert.deepEqual(carded.metrics, {})
   assert.equal(matchesFilter(carded, { key: 'metrics.downloads', type: 'range' }, { min: 0 }), false)
   assert.equal(carded.liveness.state, 'unknown', 'a listing gives no liveness signal at all')
+})
+
+test('listing: every card is its OWN model page, never the list it was found on [vision:mw-card-url-is-the-model]', () => {
+  // A card once took ctx.url — the Likes page — so every liked model shared one url, and the
+  // graph joined five different models as "the same thing".
+  const page = 'https://makerworld.com/en/@someone/likes'
+  const items = cards.map((c) => createItem(normalize(c, { ...CTX, url: page })))
+  for (const it of items) {
+    assert.match(it.url, /^https:\/\/makerworld\.com\/(?:[a-z]{2}\/)?models\/\d+/, it.id)
+    assert.ok(it.url.includes(it.sourceId), `${it.id} points at itself`)
+  }
+  assert.equal(new Set(items.map((i) => i.canonicalUrl)).size, items.length, 'one identity per model')
+})
+
+test('a model on the downloads list is not therefore "printed" — the user zone stays empty [vision:mws-downloads-printed-proxy]', () => {
+  assert.equal(byModel.get('9000003').list, 'downloads')
+  const downloaded = createItem(normalize(byModel.get('9000003'), { ...CTX, lists: ['downloads'] }))
+  assert.deepEqual(downloaded.user, {}, 'whether it was printed is the human\'s to say')
 })
 
 // ── detail ────────────────────────────────────────────────────────────────────
@@ -178,15 +196,15 @@ test('metrics carries the six counters PLUS the four derived numerics', () => {
   })
 })
 
-test('prediction is SECONDS — 49536 is 13.76 h, not 826 h', () => {
+test('prediction is SECONDS — 47520 is 13.2 h, not 792 h [vision:mw-units-and-unknowns]', () => {
   const [full, draft] = item.ext.printProfiles
-  assert.equal(full.printTimeHours, 13.76)
+  assert.equal(full.printTimeHours, 13.2)
   assert.equal(draft.printTimeHours, 3)
   // MIN, not average: the question is "is there a way to print this in under four hours".
   assert.equal(item.metrics.minPrintTimeHours, 3)
 })
 
-test('an unrated profile has rating null, never 0', () => {
+test('an unrated profile has rating null, never 0 [vision:mw-units-and-unknowns]', () => {
   const [full, draft] = item.ext.printProfiles
   assert.equal(full.rating, 5)
   assert.equal(full.ratingCount, 2)
@@ -195,14 +213,14 @@ test('an unrated profile has rating null, never 0', () => {
   assert.equal(item.metrics.bestRating, 5, 'the null is excluded rather than counted as 0')
 })
 
-test('ext holds everything whose meaning requires knowing what a 3D printer is', () => {
+test('ext holds everything whose meaning requires knowing what a 3D printer is [vision:mw-units-and-unknowns]', () => {
   assert.equal(item.ext.a1miniCompatible, true)
   assert.equal(item.ext.printableWithoutAms, true, 'the draft profile needs no AMS')
   assert.equal(item.ext.cyberBrick, false)
   assert.equal(item.ext.license, 'CC BY-NC 4.0')
   assert.equal(item.ext.printProfiles.length, 2)
   assert.equal(item.ext.foundVia, 'known-path')
-  assert.equal(item.ext.printProfiles[0].totalWeightGrams, 288)
+  assert.equal(item.ext.printProfiles[0].totalWeightGrams, 262)
   assert.deepEqual(item.ext.printProfiles[0].filamentsUsed.map((f) => f.type), ['PLA', 'TPU'])
 })
 
@@ -229,7 +247,7 @@ test('raw is the design payload, hashed and version-stamped — not the 1.5 MB p
   assert.ok(item.raw.body.length < detailHtml.length, 'the HTML wrapper buys nothing')
 })
 
-test('modelFileCount is UNKNOWN, not zero, when the payload carries no designExtension', () => {
+test('modelFileCount is UNKNOWN, not zero, when the payload carries no designExtension [vision:mw-units-and-unknowns]', () => {
   const bare = { type: 'design', design: { ...design.design, designExtension: undefined } }
   assert.equal('modelFileCount' in normalize(bare, CTX).metrics, false)
 })
@@ -241,7 +259,7 @@ test('thumb comes from the payload; deriveThumbUrl builds the resized CDN varian
 
 // ── the user zone ─────────────────────────────────────────────────────────────
 
-test('THE SCAR: unknown user keys survive normalize verbatim', () => {
+test('THE SCAR: unknown user keys survive normalize verbatim [vision:mw-user-scar] [vision:mws-usermeta-pass-through]', () => {
   // makeUserMeta() rebuilt this object from a five-key whitelist and silently deleted
   // userTags/related/parts/links on every re-scrape until 0.6.2. Stashling ports the fix and
   // goes further — the connector does not own this zone, so there is no whitelist to get wrong.
@@ -254,15 +272,35 @@ test('THE SCAR: unknown user keys survive normalize verbatim', () => {
   assert.deepEqual(createItem(normalize(design, { ...CTX, user })).user, user)
 })
 
-test('a re-scrape cannot clobber the user zone', () => {
+test('a re-scrape cannot clobber the user zone [vision:mw-user-scar]', () => {
   const stored = createItem(normalize(design, { ...CTX, user: { notes: 'mine', userTags: ['keep'] } }))
   const fresh = createItem(normalize(design, CTX))
   assert.deepEqual(mergeItems(stored, fresh, { writer: 'connector' }).user, { notes: 'mine', userTags: ['keep'] })
 })
 
+test('a Likes sweep after enrichment keeps the enrichment [vision:mw-enrichment-survives-sweep]', () => {
+  // `mergeItems` replaces `ext` wholesale when the incoming one is non-empty. Cards used to
+  // write `{ slug, detailFetched: false }`, so the first sweep after a detail fetch replaced the
+  // print profiles, the A1-mini flag and the filament BOM with two keys — and told the enricher
+  // to fetch the model again, on every sweep, forever.
+  const card = byModel.get(design.modelId)
+  const enriched = createItem(normalize(design, { ...CTX, lists: [card.list] }))
+  assert.equal(enriched.ext.detailFetched, true)
+
+  const sweep = createItem(normalize(card, { capturedAt: CTX.capturedAt + 1000 }))
+  assert.equal(sweep.id, enriched.id, 'the same model, seen both ways')
+  assert.deepEqual(sweep.ext, {}, 'a card asserts nothing about ext')
+
+  const merged = mergeItems(enriched, sweep, { writer: 'connector' })
+  assert.equal(merged.ext.detailFetched, true)
+  assert.deepEqual(merged.ext.printProfiles, enriched.ext.printProfiles)
+  assert.equal(merged.ext.a1miniCompatible, enriched.ext.a1miniCompatible)
+  assert.equal(merged.metrics.minPrintTimeHours, enriched.metrics.minPrintTimeHours, 'metrics merge too')
+})
+
 // ── liveness gap ──────────────────────────────────────────────────────────────
 
-test('MakerWorld reports liveness "unknown", which is the honest state', () => {
+test('MakerWorld reports liveness "unknown", which is the honest state [vision:mw-liveness-honest-unknown]', () => {
   // The suite whose entire premise is surviving platform loss has no liveness signal at all:
   // an already-catalogued model is never re-fetched, so nothing in it can ever observe a model
   // disappearing. Claiming "live" here would manufacture a guarantee the source never gave.
@@ -273,7 +311,7 @@ test('MakerWorld reports liveness "unknown", which is the honest state', () => {
 
 // ── THE MIGRATION PROOF ───────────────────────────────────────────────────────
 
-test('THE PROOF: one generic filter call answers both domains', () => {
+test('THE PROOF: one generic filter call answers both domains [vision:mw-cross-domain-filter]', () => {
   // A 3D model and a video share no fields, no vocabulary and no source. The flat `metrics`
   // map plus a connector-supplied facet manifest is the entire reason a filter written once
   // works on both — this is what the Item contract is FOR.

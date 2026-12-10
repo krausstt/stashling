@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Stashling",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Exports your own saved items (lists, likes, watchlists) from sites you are logged into, to open files you keep on your own machine.",
   "homepage_url": "https://github.com/krausstt/stashling",
   "action": {
@@ -14,8 +14,7 @@
   },
   "background": {
     "service_worker": "sw.js",
-    "type": "module",
-    "scripts": ["sw.js"]
+    "type": "module"
   },
   "permissions": [
     "activeTab",
@@ -28,7 +27,8 @@
   "optional_host_permissions": [
     "https://makerworld.com/*",
     "https://*.bblmw.com/*",
-    "https://*.youtube.com/*"
+    "https://*.youtube.com/*",
+    "https://www.kleinanzeigen.de/*"
   ],
   "browser_specific_settings": {
     "gecko": {

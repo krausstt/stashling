@@ -1,0 +1,51 @@
+# Stashling TV on the box — OPTIONAL, not installed by bootstrap.sh. See apps/tv/README.md.
+#
+# The box's sweep already refreshes exports/latest.jsonl (Watch Later included); this server
+# notices the change and the television picks it up within a minute. Install by hand:
+#
+#   sudo install -d -m 0755 /opt/stashling/tv
+#   sudo cp -r apps/tv/server.mjs apps/tv/public /opt/stashling/tv/
+#   sudo install -d -o stashling -g stashling -m 0750 /var/lib/stashling/tv
+#   sudo cp hosts/edge-linux/extras/stashling-tv.service /etc/systemd/system/
+#   # edit --allow-host below to the address the Fire TV stick types, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now stashling-tv
+#
+# It listens on the LAN (a television cannot tunnel), so it serves only Watch Later's video ids,
+# titles, creators and lengths, and takes only likes (appended to /var/lib/stashling/tv/likes.jsonl).
+# Paths assume bootstrap's defaults (STASH_USER=stashling, STASH_HOME=/var/lib/stashling,
+# STASH_OPT=/opt/stashling); change them here if you changed them there.
+
+[Unit]
+Description=Stashling TV (Watch Later as linear television, on the home network)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=stashling
+Group=stashling
+# The Chrome profile (every session cookie) and the VNC password do not exist for this process.
+InaccessiblePaths=-/var/lib/stashling/chrome-profile -/var/lib/stashling/.vnc -/etc/stashling
+ReadOnlyPaths=/var/lib/stashling
+# The one place it writes: first sightings and likes.
+ReadWritePaths=/var/lib/stashling/tv
+ExecStart=/usr/local/bin/node /opt/stashling/tv/server.mjs --data /var/lib/stashling --host 0.0.0.0 --port 8750 --allow-host 192.168.1.20
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

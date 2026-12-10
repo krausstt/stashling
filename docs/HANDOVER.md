@@ -1,13 +1,49 @@
-# Handover — updated 2026-10-30
+# Handover — updated 2026-12-05
 
-For the next coding agent. Read this, then [`WORKLOG.md`](./WORKLOG.md), then start.
+For the next coding agent. Read this, then [`WORKLOG.md`](./WORKLOG.md), then start. Starting
+in a cloud session: §7 first.
 
 This file is a **snapshot**, and snapshots rot. Every claim below that can go stale comes with
 the command that re-checks it. Run §2 before you trust §1.
 
 ---
 
-## 1. State at the time of writing
+## 0. Newest first: the `second-brain` PR (2026-12-05)
+
+- **PR #2 is merged** (`origin/main` = `70d1130`). §1's first table below is the 2026-11-02
+  snapshot and says otherwise; trust `git log origin/main`.
+- **`collect-m720q` + `second-brain` went to GitHub as ONE squashed commit** on branch
+  `second-brain-squash`, PR against `main` — the owner's decision on 2026-12-05. Reason: the
+  local history carries near-copies of the owner's real data that later commits removed
+  (`8206020`: 15 snippets of real ad texts; `d065cb1`/`dbd8da9`: seller postcodes and an ad id).
+  The squashed tree was scanned with `stashling-local/scratch/leakcheck-fuzzy.mjs` (tree mode);
+  its only strong hits are one example video title that has been public on `main` since v0.1.0.
+- **The local branch `second-brain` keeps the full history** (49 commits over `origin/main`, the
+  commit messages explain each step). It is never pushed. After the PR merges, continue from
+  `main`; to look up why a line exists, `git log -S` on the local `second-brain`.
+- At the time of the PR: 778 tests pass, `npm run vision` 135/153 offline-provable criteria,
+  `sync:check` and `check-extension` OK. `npm run bench`'s timing check fails on the owner's
+  loaded laptop for every graph version since 1.4 (quality metrics hold) — re-run it on CI.
+- **Open PRs #3 (Node 26) and #4 (fold `actually-watch-later`) come from other sessions** and
+  were cut from older states; expect conflicts with this one in `CHANGELOG.md`, `docs/`, and
+  the YouTube connector. Merge order is the owner's call.
+- What the squash contains, newest first, is in [`CHANGELOG.md`](../CHANGELOG.md) under
+  "Unreleased — second-brain": Stashling TV and its Fire TV wrapper (§1d), open tabs from a
+  phone and the "Raum" view, the For-You feed, graph 1.3–1.5.3, Kleinanzeigen market + specs,
+  live `stashling collect`, the idealo ADR-0009 (proposed), the Mini PC rollout plan.
+
+**Deferred by the owner on 2026-12-05, not started — pick up only when the owner asks:**
+
+1. **Fire TV device management.** How the owner gets builds onto the stick: wireless debugging
+   (`adb connect`) is the owner's preferred route for now; Obtainium-from-GitHub-Releases and a
+   release workflow were discussed, not built (needs a signing key as a GitHub secret, set by
+   the owner). A self-hosted runner on the box was advised against (public repo).
+2. **Fire TV home-screen adverts that autoplay at boot** (Amazon's own launcher, not YouTube).
+   The owner expects solutions exist; nothing was researched yet.
+
+---
+
+## 1. State at the time of writing (2026-11-02 snapshot; §0 is newer)
 
 ### `main` is in sync with GitHub; the edge-linux work waits in PR #2
 
@@ -15,12 +51,99 @@ the command that re-checks it. Run §2 before you trust §1.
 |---|---|
 | `main` | `e1f1cec`, equal to `origin/main`, CI green on Node 20.x and 22.x |
 | Open PR | **[#2](https://github.com/krausstt/stashling/pull/2)** `edge-linux-provisioning` — CI green on both Node versions, **including the first-ever `shellcheck` run**; mergeable. **Waiting for the owner to merge** (an automated merge was refused as "merge without review", correctly) |
-| Tests | **257** on `main` once PR #4 is merged (207 before it) |
+| Stacked on it | branch **`collect-m720q`** — PR #2 plus 7 commits and a merge of `main`. **Local only, not pushed.** The Kleinanzeigen connector (parity-proven), the `detail-fetch` host, price history + thumbnails on the box, `apps/explorer`, and the M720q test-run setup. See §1b |
+| Stacked on that | branch **`second-brain`** — `collect-m720q` plus the openbrowsertabs connector, the knowledge graph and the vision/SDLC infrastructure. **Local only, not pushed.** See §1c |
+| Tests | **257** on `main` after PR #4; **829** with PR #5 (second-brain, merged with main) |
 | ADR-0007 | **accepted** by the owner, 2026-10-30 — phase 2 is done |
+| ADR-0008 | **proposed** — the knowledge graph is a derived layer; four open questions for the owner |
+| ADR-0009 | **proposed** — a new-price reference from the owner's own idealo Merkzettel; docs only, no code until the owner signs in and a counts-only probe has run; seven open questions ([research](./research/2026-11-idealo-price-reference.md)) |
 
 **Until PR #2 is merged, `main` does not contain the provisioning scripts, `GUIDE.md`, or the
 three driver fixes below.** Anyone installing a box from `main` before then gets a driver that
-fails most sweeps. Merge first, or clone the branch.
+fails most sweeps. Merge first, or clone the branch. For the owner's test run, use
+`collect-m720q` — it contains everything in PR #2.
+
+### §1b. Branch `collect-m720q` (2026-10-30)
+
+Built for the owner's test run on the M720q: MakerWorld likes collected automatically, a
+Kleinanzeigen Merkliste watchdog, price levels for things to sell, and a browsing app.
+
+| Commit | What | How it was proven |
+|---|---|---|
+| `d065cb1` | Kleinanzeigen connector: grosse-kleinanzeigen's `parse.js` ported onto `_shared/dom.js` | the original (in jsdom) and the port run over 3 synthetic + 3 **real** pages (local only): **334 rows, 0 field differences** |
+| `d14f08f` | `detail-fetch` host in the extension (MakerWorld enrichment, Kleinanzeigen status checks) | 16 tests, one per row of its decision table |
+| `76c499c` | after each sweep: enrich, slim export, change log (the price history), thumbnail cache | history and thumbnail tests, including the SSRF guard |
+| `b614b1e` | `apps/explorer` — reads only the export: watchdog, sell-side price level, catalogue | model + server tests; looked at in the browser pane on synthetic demo data |
+| `07e3009` | bootstrap, doctor and GUIDE §4a/§4b for the test run; the explorer's unit | `bash -n` and the unit rendered under real bash (WSL); shellcheck runs in CI only |
+| `db5d673` | WORKLOG: phases 5/6, evidence for the open decisions (none decided), hub recon answered | — |
+
+Defects found on the way, all fixed in those commits: MakerWorld's capture scope counted 0 rows
+(every unattended MakerWorld sweep would have failed); the row gate checked rendered rows, not
+parsed items (a changed remove button would have read as an empty Merkliste); a MakerWorld card
+re-scrape would have wiped every enrichment; the example config's "disabled" MakerWorld target
+was in fact enabled with a placeholder URL.
+
+**Not verified by anything here:** the whole flow on real hardware; Kleinanzeigen's login
+redirect path (assumed to contain `einloggen`); the detail parser against a real *deleted* ad
+page (none was saved); that a service-worker `fetch` carries the Kleinanzeigen session (it does
+for MakerWorld — makerworld-suite shipped exactly that).
+
+### §1c. Branch `second-brain` (2026-10-30)
+
+A consumption second brain: everything collected, connected across sources, with a reason for
+each connection. WORKLOG "Findings — phase 7" has the why; [ADR-0008](./decisions/0008-knowledge-graph-is-a-derived-layer.md)
+the design.
+
+| Commit | What | How it was proven |
+|---|---|---|
+| `0594023` | openbrowsertabs connector; connector-declared identity (`canonicalize`); the URL parity table | openbrowsertabs' 14 Kotlin vectors verbatim; end-to-end import through the worker |
+| `5ed1c05` | `packages/graph`: typed edges with evidence, relate/cluster/triage/decay/MMR at openbrowsertabs parity, discovery, bench with baseline | 33 graph tests; golden pairs 7/7 found, 0/5 false; fixed two identity bugs it exposed |
+| `97372dd` | the graph on the box (sidecar after every sweep) and in the explorer (Entdecken, Verbindungen) | graphstep tests; looked at in the browser pane on demo data |
+| `a1708db` | vision registry + scorecard, SDLC, CI (vision and bench job, Node 20–26, weekly), ADR-0008, the `blockedUrlPatterns` fix | `npm run vision`: 86/104 offline-provable criteria proven (7 partial), 0 broken; bench: no regression |
+
+| `aebbd94` | scrub of real search traces from code and fixtures (history still carries them, §7) | `git grep` on the tree |
+| `44ec2f6` | the 27 findings of the adversarial review, fixed | a failing test per code defect; 424 tests |
+| `c1a5b5e` | `stashling migrate` for the old tools' exports; YouTube views 0% → 100% on the real page | verified on the owner's real exports, locally; 484 tests |
+
+**Not verified by anything here:** the graph's precision beyond a sampled read of the real
+collection (WORKLOG 2026-11-02 has what it gets wrong); openbrowsertabs' real export against the synthetic one (the fixture follows
+`Exporter.kt`, schema 7, but no real export was read); the explorer's new view on a phone.
+
+### §1d. Stashling TV (2026-11-14, on `second-brain`)
+
+Watch Later as linear television: channels built from graph themes, creators and video length,
+each playing in a fixed daily order against the wall clock; the neighbouring channels are cued
+before a zap. Two new directories, nothing else touched:
+
+| Where | What | How far it is proven |
+|---|---|---|
+| `apps/tv/` | `server.mjs` (its own tiny server; serves only `/data/channels.json` — id, title, creator, length per video), `public/lib/channels.js` (the pure schedule), `public/tv.js` (players, banner, guide, remote) | 9 tests; run in a desktop browser on the owner's 661 videos → 45 channels; two measured zaps: 1.1 s and 1.8 s |
+| `hosts/firetv/` | A WebView wrapper for a Fire TV stick (one Java file) and `build.mjs`, which builds and signs the APK with the SDK's own tools — no Gradle | Builds, signs, verifies. **Never installed on a device.** |
+
+Start with [apps/tv/README.md](../apps/tv/README.md); the stick's first-run checklist is in
+[hosts/firetv/README.md](../hosts/firetv/README.md). Things a successor should know before
+touching it:
+
+- **The player is driven by `postMessage`, not by YouTube's `iframe_api` script** — that keeps
+  the CSP at `script-src 'self'`, and it is an undocumented protocol. If embeds stop answering,
+  that is the first suspect; the README says what to change.
+- **It lives in this repository on purpose** (the owner asked whether it deserves its own): it
+  reads the box's export and the graph sidecar, shares the server pattern with the explorer, and
+  is two directories that import nothing from `packages/`. Splitting it out later is a `git
+  subtree split` of `apps/tv` and `hosts/firetv`; nothing else depends on them.
+- **Adverts are an owner decision** (vision `tv-adverts`). A Pi-hole cannot remove YouTube's
+  video adverts, and Stashling does not strip them from the player.
+- **A Raspberry Pi Zero is a server for it, not a player.** `--export` writes a static copy any
+  file server can serve.
+- Not wired into `hosts/edge-linux/bootstrap.sh`; `hosts/edge-linux/extras/stashling-tv.service`
+  is a hardened unit to install by hand.
+- A test browser whose window is hidden stalls YouTube in "buffering". Measure with it visible.
+- **Live sync and likes (added the same week):** `stashling collect --every N` follows Watch
+  Later in the Stashling Chrome; `server.mjs --items <that file>` (or `--data` on the box) serves
+  it; the page polls a stamp. The TV server now has ONE write: `POST /api/like` (same-origin,
+  JSON ≤ 1 KB, known video), appended to `<state>/likes.jsonl`. Likes are Stashling-only;
+  putting them on YouTube is vision `tv-like-on-youtube` (owner decision). The owner's Pi is a
+  Zero W v1.1 (ARMv6, no official Node): static copy only there.
 
 ### `hosts/edge-linux/` — what it is and how far it is proven
 
@@ -98,6 +221,19 @@ If any number differs from §1, §1 is stale — trust the command, then fix thi
 
 Green and mergeable. Do not merge it yourself; ask. Until it lands, see the warning in §1.
 
+### 1b · `collect-m720q` gets pushed and reviewed — with the owner
+
+Push only when the owner says so; then open it against `main` once #2 has merged. It also bears on
+`grosse-kleinanzeigen`: that repo's AGENTS.md plans to vendor a pinned copy of this parser back
+so markup fixes happen once. Not done — the owner's call.
+
+### 1c · `second-brain` — with the owner
+
+Push only when the owner says so, after `collect-m720q`. Before ADR-0008 can be accepted the
+owner answers its four questions, and WORKLOG open decision 8 (can an imported row outrank the
+local human). The scorecard (`npm run vision`) lists every `open` and `oracle` criterion — that
+list *is* the backlog for the plugin layer, in no particular order; pick by what the owner uses.
+
 ### 2 · The first real install on the M720q — with the owner
 
 Nothing in `hosts/edge-linux/` has run on hardware. Walk [`GUIDE.md`](../hosts/edge-linux/GUIDE.md)
@@ -138,12 +274,10 @@ Stale claims (all give an old test count): `README.md` line ~30 (`74 tests`), `B
 (`168 tests`). `VERSIONS.md` "last verified" dates are 2026-09-07 — move them only after actually
 re-running the suite.
 
-CI maintenance, from the annotations on PR #2's run:
-- `actions/checkout@v4` and `actions/setup-node@v4` target Node 20, which GitHub has deprecated
-  on runners; move to the current major of each.
-- `ubuntu-latest` began migrating to Ubuntu 26 on 2026-10-19. The edge box runs **24.04**, so
-  consider pinning `runs-on: ubuntu-24.04` — then the shell scripts are linted on the same
-  release they run on.
+CI maintenance from PR #2's annotations is **done on `second-brain`**: `checkout`/`setup-node`
+v7, `runs-on: ubuntu-24.04`, Node 20/22/24/26, a weekly scheduled run. Still the owner's call:
+Node 20 reached end of life on 2026-04-30 but stays in the matrix because `engines` declares
+`>=20.6.0`; raising the floor is a decision, not a CI edit.
 
 ---
 
@@ -159,6 +293,11 @@ CI maintenance, from the annotations on PR #2's run:
 | Host permissions are optional, requested inside a click | ADR-0005 |
 | Zero dependencies, no build step | ADR-0006 |
 | The core is never a container; an optional hub may be; the edge is the only acquirer | ADR-0007 — accepted 2026-10-30 |
+
+Not yet made: [ADR-0008](./decisions/0008-knowledge-graph-is-a-derived-layer.md) (the graph is
+a derived layer) is **proposed**, with four questions only the owner can answer.
+[ADR-0009](./decisions/0009-price-reference-connector.md) (idealo new-price reference) is
+**proposed**, with seven.
 
 ---
 
@@ -193,6 +332,24 @@ CI maintenance, from the annotations on PR #2's run:
   Use `node --test test/*.test.js`. The root `node --test` hides this, which is how it shipped
   once already.
 - The Bash tool has intermittently failed with `EPERM` on spawn; PowerShell works.
+  `wsl.exe -e bash -n <script>` checks shell syntax under real bash; there is no shellcheck.
+- **Node's `fetch` silently drops a custom `Host` header** (a forbidden header). Test a
+  Host-header guard with `node:http`, as `apps/explorer/test/server.test.mjs` does.
+- **`node --test <directory>` on Windows** reports the directory itself as one failed test.
+  Pass the files.
+
+**The tooling in this repo**
+
+- **`scripts/fixtures.mjs --update` only fills `null` entries.** A changed fixture is a
+  mismatch on purpose; set its `bytes` and `sha256` to `null` in `MANIFEST.json` to re-record
+  it, so a re-record is always a visible decision.
+- **A `run:` step without `shell:` runs as `bash -e`, without `pipefail`.** `node … | tee`
+  then exits with tee's status and hides a failure. The bench step sets `set -eo pipefail`.
+- **`\b` treats `-` as a word boundary.** `/login\b` matched the saved search
+  `/s-10115/login-tisch/k0`. URL path patterns match whole segments (`(?=[/?#.]|$)`).
+- **Vision tags live in test names**, and the scorecard reads them from the runner's output, so a
+  tag in a comment counts for nothing. When tagging from an older `file:line` list, recompute
+  the lines first: one added import line once shifted every tag in a file onto the wrong test.
 
 **The extension**
 
@@ -220,6 +377,101 @@ CI maintenance, from the annotations on PR #2's run:
 | AWL | `C:\Users\TobiasKrauss\ClaudeCode\actually-watch-later` → `krausstt/actually-watch-later` (private, to be archived) |
 | Real YouTube capture | `actually-watch-later\eval_assets\` (gitignored, local only) |
 | Source tools being unified | `krausstt/makerworld-suite`, `krausstt/grosse-kleinanzeigen`, `krausstt/openbrowsertabs` |
+| What every module promises | [`docs/vision.json`](./vision.json), explained in [`docs/VISION.md`](./VISION.md); `npm run vision` |
+| How a change goes round | [`docs/SDLC.md`](./SDLC.md) |
+| The second-brain recon (openbrowsertabs design, prior art) | [`docs/research/2026-10-second-brain-recon.md`](./research/2026-10-second-brain-recon.md) |
+
+---
+
+## 7. Moving this work to a cloud session
+
+Everything a new session needs is meant to be in this repository. What follows is what is
+*not*, and what to do about it.
+
+**1. The branches must be on GitHub first.** `collect-m720q` and `second-brain` exist only on
+the owner's machine; a cloud session clones from GitHub and sees `main`. Pushing is the owner's
+decision (CLAUDE.md). The natural order: PR #2 merged → `collect-m720q` pushed and opened as a PR
+→ `second-brain` pushed on top.
+
+**2. Before the first push — a scrub the owner must decide on.** Commits on those two branches
+(from `d065cb1` on) carried traces of the owner's real data: a real Kleinanzeigen search term,
+a postcode and location id from the owner's real search in example URLs and fixtures, and a
+real saved page's file name in `fixtures/kleinanzeigen/MANIFEST.json`. The tree was scrubbed to
+synthetic Berlin values (`10115`, `l3331`, `retro-kappe`) in the commit titled "Scrub real
+search traces", but **the older commits still contain them** — the `-` lines of that commit
+show exactly which values. `main` does not (checked with `git grep` on `main`). Either rewrite
+the unpushed branches before pushing (they have never been public, so nothing else breaks), or
+accept that the history carries them. This file deliberately does not repeat the values. A second pass on 2026-11-02, with the real exports in hand, found more of the same in the Kleinanzeigen fixtures and tests ported in `d065cb1`: ten sellers' postcodes and places from the owner's Merkliste and one real ad id. Scrubbed in the commit titled "Scrub seller postcodes"; the same history caveat applies. `fixtures/makerworld/detail.fixture.html` carried one real profile id since v0.1.0 — that one IS on public `main` (scrubbed in `c1a5b5e`).
+
+**3. Setting up a session.** Nothing to install: Node 22 or newer (CI runs 20, 22, 24 and 26),
+then `npm run check` and `npm run vision`. On Linux the PowerShell traps in §5 do not apply; bash
+works and `shellcheck` can run locally. Set the git identity before the first commit, because the
+default would be whatever the environment provides:
+
+```bash
+git config --local user.name krausstt
+git config --local user.email 37511227+krausstt@users.noreply.github.com
+```
+
+**4. The sibling repositories.** Clone them next to this one when a task needs them as oracles;
+nothing in this repository imports them.
+
+| Repo | Visibility | Needed for |
+|---|---|---|
+| `krausstt/openbrowsertabs` | public | the second-brain design and its Kotlin tests (`obt-*` criteria) |
+| `krausstt/grosse-kleinanzeigen` | private — needs `gh auth` | `gk-*` oracles, its own tests, the parity harness |
+| `krausstt/makerworld-suite` | private | `mws-*` criteria, the catalogue/today-app algorithms |
+| `krausstt/actually-watch-later` | private, to be archived | the phase-3 items in §3 |
+
+**5. What never reaches the cloud.** The owner's real saved pages (Kleinanzeigen Merkliste and
+searches, the 12.7 MB Watch Later capture), the M720q, and the logged-in Chrome. Every `field`
+criterion in `vision.json` and every real-page parity check is therefore local work. The
+Kleinanzeigen parity check, for whoever runs it locally: run grosse-kleinanzeigen's original
+`parse.js` in jsdom through its own `tests/helpers.mjs` (`loadKAC`, `docOf`), run this repo's
+`parseList` on the same file, and diff the eleven fields the original produces, per ad id. Run
+it from the grosse-kleinanzeigen checkout, where jsdom is installed, with
+`node --experimental-require-module`. Last result: 334 rows, 0 differences (2026-10-30). The
+script names real files, so it lives outside every repository.
+
+**5b. The owner's real data, and how it is used (local only).** The first real exports arrived
+on 2026-11-02 — a grosse-kleinanzeigen export, a makerworld-suite likes export and thumbnail
+bundle, and a saved Watch Later page. They live in `C:\Users\TobiasKrauss\ClaudeCode\stashling-local\`
+on the owner's PC, never in a repository:
+
+| Folder | What |
+|---|---|
+| `inbox/<date>/` | the exports exactly as downloaded |
+| `work/` | each source as interchange (`stashling migrate`, `stashling parse`) and the merged `store.jsonl` (`stashling import --into`) |
+| `box/` | the box's data layout: `exports/latest.jsonl` (slim), `history/events-*.jsonl`, `thumbs/`, `graph/graph.json` — the explorer runs on it with `--data` |
+| `scratch/` | local-only helper scripts (they name real files): `build-box.mjs` writes the slim export and builds the graph with `hosts/edge-linux/driver/graphstep.mjs`; `sample-graph.mjs` prints connections with their reasons for judging precision by eye; `leakcheck-diff.mjs` searches a pending diff for ~11,000 distinctive real values before a commit |
+
+The commands, in order: `stashling migrate <export> --out work/<s>.jsonl --events box/history`
+(and `--thumbs box/thumbs` for the bundle), `stashling parse <Watch later.html> --connector
+youtube --url https://www.youtube.com/playlist?list=WL --jsonl work/youtube-watch-later.jsonl`,
+`stashling import work/<s>.jsonl --into work/store.jsonl` for each, then `node scratch/build-box.mjs
+<repo> work/store.jsonl box`, then `node apps/explorer/server.mjs --data box`. Result on
+2026-11-02: 2,317 items (521 Kleinanzeigen, 1,160 MakerWorld, 636 YouTube), the graph in ~3 s.
+
+**Future data does not arrive like this** — it comes from the box's sweeps. The migration is the
+one-time bridge: import `work/*.jsonl` once into the box's extension store (collection page →
+Import, in the VNC Chrome), and copy `box/history/` and `box/thumbs/` into `/var/lib/stashling/`.
+Not yet solved, and the owner should decide before doing it: the box's change-log state
+(`history/state.json`) is not seeded by the migration, so the first sweep logs every migrated
+item as `new` once more; and seeding list baselines from the export would be wrong, because
+neither old tool recorded a single complete capture. A `--seed-state` for the box is the clean
+fix.
+
+**5c. Live collection from a laptop (2026-11-04).** `stashling collect <url>` drives a real
+Chrome on Stashling's own profile (`%LOCALAPPDATA%\stashling\chrome-profile`); sign in once per
+site with `stashling collect --login <urls…>` (a plain window, no DevTools — Google refuses
+sign-in in a remote-controlled browser), close it, then `collect` is signed in. Verified so far
+only that a signed-out profile is detected and nothing is collected; the first signed-in run
+on YouTube, the Merkliste and MakerWorld Likes is the owner's next step. In a cloud session
+there is no Chrome with the owner's logins: `collect` is a local tool.
+**6. What used to live outside the repository and where it is now.** The recon that shaped the
+second brain → [`docs/research/`](./research/). The agent's own notes → this file, WORKLOG and
+CLAUDE.md. The review discipline (an adversarial reviewer per area, then a skeptic that tries to
+refute each finding) → [`docs/SDLC.md`](./SDLC.md).
 
 *Written by a coding agent on 2026-10-27, updated 2026-10-30; every number in §1 was measured on
 the day it was written, with the commands in §2. Sources: `git log`, `git status`, `git ls-files`,

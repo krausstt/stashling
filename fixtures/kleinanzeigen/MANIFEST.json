@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "source": "kleinanzeigen",
+  "note": "Committed fixtures are SYNTHETIC. The three list fixtures are copies of grosse-kleinanzeigen/tests/fixtures (v0.6.0), authored by the same owner with invented content; their embedded tokens read SYNTHETIC-*. merkliste-legacy has since been edited here (one title made generic), so it is no longer byte-identical to its original. The real saved pages are the collector's own watchlist and searches and are local-only. See README.md in this directory.",
+  "files": [
+    {
+      "path": "merkliste-new.fixture.html",
+      "role": "committed",
+      "bytes": 12501,
+      "sha256": "72d1e4552ef6db8d00d94d3f829c88bcc1c2f80c105ca95d7de4780d54400e94",
+      "describes": "The 2026-10 Astro/Tailwind Merkliste: 7 saved entries plus 1 recommendation card that the strict watchlist filter must drop. Encodes a price cut (current 475 next to a struck 490), status from the structural prefix span AND the overlay icon, a giveaway, a row whose only price-looking text is in its description and must get NO price, and a seller title starting 'Reserviert für Anna' that is NOT a status. The list sits inside an <astro-island props> carrying SYNTHETIC csrfToken/tmxSessionId values, for the never-store test.",
+      "regenerate": "Copied from grosse-kleinanzeigen/tests/fixtures/merkliste-new.html. Edit there first, then copy byte-for-byte."
+    },
+    {
+      "path": "merkliste-legacy.fixture.html",
+      "role": "committed",
+      "bytes": 4141,
+      "sha256": "3c67f7ef5d79deb2811a054cfd7f88f7ea698ea32bf170d4ace89e5e6fa62193",
+      "describes": "The legacy .aditem Merkliste: 3 entries, data-adid on the surrounding <li>, one 'Gelöscht' and one 'Reserviert' disabled marker.",
+      "regenerate": "Copied from grosse-kleinanzeigen/tests/fixtures/merkliste-legacy.html, then the first entry's title, slug and snippet were replaced with a generic synthetic text (no longer byte-identical to the original). Edit directly."
+    },
+    {
+      "path": "search-new.fixture.html",
+      "role": "committed",
+      "bytes": 3444,
+      "sha256": "06228b3e196b03e61976975d48c9b5b7c8e6f1ddaadc349c1d95317b4e1227f7",
+      "describes": "The 2026-07 Astro/Tailwind search page: 2 tiles with per-tile JSON-LD (title + description), a distance in parentheses after the place, a shipping badge on one tile only.",
+      "regenerate": "Copied from grosse-kleinanzeigen/tests/fixtures/search-new.html."
+    },
+    {
+      "path": "detail.fixture.html",
+      "role": "committed",
+      "bytes": 1784,
+      "sha256": "bfb1c71742583262a76f7f5db94a8647d736ec401529de298ba12756d6fa0c98",
+      "describes": "An active ad page in the shape the original SEL table reads: #viewad-title, #viewad-price '800 € VB', three .addetailslist--detail attributes and a description. Carries a similar-ads tile that must not be read as the ad.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "_local/Meine Merkliste _ kleinanzeigen.de.html",
+      "role": "local-only",
+      "bytes": null,
+      "sha256": null,
+      "describes": "A real 2026-10 Merkliste (new layout), 2.0 MiB: 161 entries. Parity with the original parser measured 2026-10-30: 161/161 rows, same order, 0 field differences; price 158/161, thumb 161/161.",
+      "regenerate": "Save your own Merkliste while logged in (Ctrl+S, 'Webpage, Complete') into fixtures/kleinanzeigen/_local/. NEVER commit it."
+    },
+    {
+      "path": "_local/Kleinanzeigen _ Meine Merkliste.html",
+      "role": "local-only",
+      "bytes": null,
+      "sha256": null,
+      "describes": "A real 2026-07 Merkliste (legacy layout), 618 KiB: 149 entries. Parity measured 2026-10-30: 149/149, same order, 0 field differences.",
+      "regenerate": "An older saved Merkliste, if you have one. NEVER commit it."
+    },
+    {
+      "path": "_local/search-real.html",
+      "role": "local-only",
+      "bytes": null,
+      "sha256": null,
+      "describes": "A real search results page (new layout), 334 KiB: 12 tiles. Parity measured 2026-10-30: 12/12, same order, 0 field differences.",
+      "regenerate": "Save any Kleinanzeigen search results page. NEVER commit it."
+    }
+  ]
+}

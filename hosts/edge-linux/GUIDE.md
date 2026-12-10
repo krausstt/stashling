@@ -16,6 +16,15 @@ Xtigervnc :1 (virtual screen, no monitor needed)
 > real hardware.** Your first install is that test. Run `doctor.sh` after every step below and
 > believe it over this document.
 
+> **Rolling it out in stages.** [`docs/ROLLOUT-MINIPC.md`](../../docs/ROLLOUT-MINIPC.md) is the
+> staged plan from a watched VNC session to an unwatched box (Stage 0 supervised → 1 scheduled,
+> watched → 2 unsupervised with a push to your phone → 3 self-healing), with a per-source policy.
+> Two points from it matter before §3: **sign in without the debugging port** (stop
+> `stashling-chrome`, start Chrome by hand without `--remote-debugging-port`, same
+> `--user-data-dir` and `--password-store=basic`), and **leave MakerWorld off the timer** — on
+> 2026-11-04 its Cloudflare challenged a CDP-driven Chrome; the options are in that file, §5.
+> Also remove `makerworld` from `enrich` until then.
+
 ---
 
 ## 1. The machine
@@ -81,9 +90,11 @@ then point any VNC viewer at `localhost:1`.
    turning it off — or dismissing the "disable developer mode extensions" bubble — disables the
    collector silently. Branded Chrome no longer accepts `--load-extension`, so there is no
    scripted alternative.
-2. **Log in** to YouTube, MakerWorld, and anything else you collect from. By hand, in this
-   window. The design depends on these being your real sessions: a server cannot hold them, and
-   bot protection that fingerprints browser and TLS is exactly what this avoids.
+2. **Log in** to Kleinanzeigen, MakerWorld, YouTube — whatever you collect from. By hand, in
+   this window. The design depends on these being your real sessions: a server cannot hold them,
+   and bot protection that fingerprints browser and TLS is exactly what this avoids. Kleinanzeigen
+   in particular sits behind Akamai, which blocks datacenter traffic outright; your own browser on
+   your own line is the only way in, and the only one its terms allow a person.
 3. **Open each list page, click the Stashling button, and grant the host permission.** This is
    *the one thing a human must do* that people expect to script. `chrome.permissions.request()`
    resolves only inside a real user gesture, and DevTools cannot supply one — its
@@ -118,6 +129,113 @@ sudo systemctl enable --now stashling-collect.timer stashling-export.timer
 Collection runs roughly every 30 minutes with real per-firing jitter, and an export lands in
 `/var/lib/stashling/exports/` every night. **The export is the point of the project** — it is the
 copy you own.
+
+## 4a. Your first test run: the Merkliste, a sell-side search, MakerWorld likes
+
+Out of the box the config runs **one** target — your Kleinanzeigen Merkliste — and has two more
+ready but switched off until you fill in your own details. Edit `/etc/stashling/stashling.json`.
+
+**Kleinanzeigen Merkliste — the watchdog** (`kleinanzeigen-merkliste`, on by default).
+Over VNC: log in, open <https://www.kleinanzeigen.de/m-merkliste.html>, click the Stashling
+button, grant access. From then on every sweep re-reads the whole list: each ad's price, a price
+cut (the struck-through old price), *reserviert*, *gelöscht*. It is the one target marked
+`fullSnapshot: true`, because the Merkliste shows every entry on one page — which is what lets
+the box also notice an ad that **left** your list. That is recorded only from a sweep that passed
+every completeness check, and a sweep in which more than half your list "left" at once is not
+believed at all: it is flagged and nothing is recorded. An ad that drops off gets a status check
+within a day — about one request a second, at most 25 per sweep, and only for ads no list has
+shown in six hours. Ads still on your Merkliste cost no extra requests: their tile already says
+what their page would.
+
+**A saved search, to price something you might sell** (`kleinanzeigen-verkaufen-beispiel`, off).
+Over VNC, search Kleinanzeigen the way you would by hand — with your location and radius — and
+copy the URL from the address bar (it looks like `/s-10115/retro-kappe/k0l3331r20`). Put
+it in the target's `url`, give the target a name, set `"enabled": true`. One target per thing you
+might sell; page 2 of the same search is another target with `/seite:2/` in the path, and it files
+into the same list. Each sweep records what is on offer; ads that vanish get a status check, and
+the ones that turn out ended keep their **last price** — the closest thing Kleinanzeigen has to
+eBay's sold listings. The explorer turns that into a price band (§4b). It is a heuristic, and the
+explorer says so on screen: ads end for other reasons than a sale.
+
+> **Hold this one (2026-11-04).** MakerWorld's Cloudflare challenged a CDP-driven Stashling Chrome
+> after a few page opens, while a window without a debugging port passed. Until you pick an option
+> in [`docs/ROLLOUT-MINIPC.md`](../../docs/ROLLOUT-MINIPC.md) §5, keep this target disabled and
+> `makerworld` out of `enrich`. What follows describes the target as built, not a recommendation.
+
+**MakerWorld likes** (`makerworld-likes`, off). Replace `YOUR-HANDLE` with your own handle and
+enable it. Log in over VNC, open your Likes page, click Stashling, grant access — the request asks
+for both `makerworld.com` and `*.bblmw.com` (the image CDN); grant both. Then:
+
+- **The one-time backfill is by hand.** A sweep deliberately does not scroll your Likes page: it
+  is an infinite scroll, and an unattended scroll through hundreds of models is the traffic
+  pattern that gets a session rate-limited. So once, over VNC, scroll the Likes page all the way
+  down and click the Stashling button. Everything rendered is collected.
+- **After that, each sweep reads what the page shows unscrolled** — on this box's 2400-pixel-tall
+  screen, your newest few dozen likes. New likes appear at the top, so that is exactly what an
+  interval needs. Set `minRows` from that number.
+- **Details arrive in the background, 20 models per sweep**: print profiles, print time, plate
+  count, the A1-mini flag and whether it prints without an AMS. Each model is fetched once and
+  never again. A 700-model backfill takes about a day of sweeps; the explorer shows the progress.
+
+**CAPTCHAs and challenges.** The box never solves one, and nothing in it should ever be extended
+to. When a site challenges a sweep, the run stops for that target, says `needs-human`, and the
+unit goes red. Connect over VNC — it is the same live tab, the same session — deal with it
+yourself, and the next sweep carries on. The same holds for anything you want to do *with* a
+model, such as downloading its files: do that yourself in the VNC Chrome. This kit collects your
+lists; it does not act on your accounts.
+
+## 4b. Looking at it — the explorer
+
+`stashling-explorer` is a small read-only web page on the box, on `127.0.0.1:8740`. Tunnel to it
+together with VNC:
+
+```bash
+ssh -N -L 8740:127.0.0.1:8740 -L 5901:127.0.0.1:5901 you@the-box
+```
+
+then open <http://localhost:8740>. It shows:
+
+- **Merkliste · Wächter** — price drops, reservations, ended and removed ads, and a feed of every
+  change, newest first. Click an ad for its price history.
+- **Suche · Preisniveau** — for each saved search: what the listings ask (median, middle half),
+  what ended ads last asked, a histogram, and a realistic band to sell at.
+- **MakerWorld · Katalog** — your likes with filters for *A1 mini*, *ohne AMS*, print time,
+  likes, and how far the detail backfill has got.
+
+Search, filters and sorting work across everything. It is built on the export alone and imports
+nothing from Stashling's core — see [`apps/explorer/README.md`](../../apps/explorer/README.md).
+The price history starts with your first sweep; before then there is only the present.
+
+## 4c. The second brain — connections, and your openbrowsertabs links
+
+After every sweep the box also rebuilds `graph/graph.json`: which of your things are related to
+which, across sources, and why. It is derived from the export and nothing else, so it costs no
+request to any site, and deleting it loses nothing — the next sweep writes it again.
+
+In the explorer:
+
+- **✦ Entdecken** — the *Stapel der Sieben* (seven things worth a second look, at most two per
+  site while other sites still have something to offer; with only two or three sources one site
+  can fill more), *Brücken* (connections between corners of your collection that are otherwise apart),
+  *Neue Verbindungen* since the last sweep, *Was wächst*, and *Themen*.
+- **Verbindungen**, in every item's detail — each related item with one line saying why, for
+  example *Dasselbe, aus zwei Quellen* or *Gemeinsame Themen: filament, trocknen*. An item with
+  nothing related says so; the graph would rather show nothing than something made up.
+
+**Your openbrowsertabs links** join the same graph. On the phone, export from openbrowsertabs
+(`export-….jsonl`), copy the file to the box's `/tmp` (`scp export-*.jsonl you@the-box:/tmp/`), and in the VNC
+Chrome open the Stashling collection page, use **Import** and pick the file from `/tmp`. Not your
+home directory: that Chrome runs as the stashling user with `ProtectHome=yes`, so it cannot see
+`/home` at all, while `/tmp` is shared with it. The file is recognised by its
+shape; your reaction, note and summary arrive as your own, never overwritten by a sweep. A link
+to a YouTube video or a MakerWorld model you already have stays its own entry but is joined to
+the collected one as *Dasselbe, aus zwei Quellen*, so the link's context and the item's details
+sit side by side. The links appear in the graph after the next sweep, which exports them along
+with everything else.
+
+When a connection is plainly wrong, or one is plainly missing, that is a bug with a ready-made
+test: see [docs/SDLC.md](../../docs/SDLC.md#when-the-graph-is-wrong). `doctor.sh` reports whether
+the graph is fresh.
 
 **About the VNC password:** VncAuth uses only the **first 8 characters**, is not rate-limited, and
 is an obfuscated shared secret rather than real authentication. It is a speed bump in front of the
@@ -219,13 +337,20 @@ failure mode is looking healthy. The common ones:
 |---|---|
 | `truncated: saw N rows, expected at least M` | the tab was not the active, visible tab, or the session is half logged out |
 | `needs-human: redirected to …accounts.google…` | the session lapsed — log in again over VNC |
+| `needs-human: redirected to …einloggen…` | your Kleinanzeigen session lapsed — log in again over VNC. (The login path is a best guess; if a lapsed session shows up as `parsed-short` instead, that is this) |
+| `parsed-short: the page rendered N rows but the parser kept 0` | the site changed its markup — or served a login page. Save the page and see the connector's `fixtures/*/README.md` |
+| `SUSPICIOUS: X of Y items "left" … in one sweep` | almost certainly parser drift, not you emptying your list. Nothing was recorded. Save the page before the next sweeps |
+| `enrich …: stopped: rate-limited` | the site pushed back on detail fetches; the box backs off by itself. If it persists, lower `budgetPerRun` |
+| `FAIL enrich makerworld: needs-permission` | grant both `makerworld.com` and `*.bblmw.com` (§4a) |
 | `needs-human: host permission not granted` | §3, step 3 |
 | `the Stashling extension is not loaded as …` | Developer mode was switched off, or the extension was loaded from another path — or set `extensionId` in the config to the id `chrome://extensions` shows |
 | no DevTools endpoint | Chrome is down, or was started with the default profile, where branded Chrome silently ignores `--remote-debugging-port` |
 | last sweep more than 48 h old, unit green | look at `journalctl -u stashling-collect`; the driver now reclaims a lock left by a killed sweep, so a recurring warning means a sweep keeps hanging |
 
-Logs: `journalctl -u stashling-chrome`, `-u stashling-collect`, `-u stashling-export`. The last
-sweep's full result is in `/var/lib/stashling/state/last-run.json`.
+Logs: `journalctl -u stashling-chrome`, `-u stashling-collect`, `-u stashling-export`,
+`-u stashling-explorer`. The last sweep's full result is in
+`/var/lib/stashling/state/last-run.json`; what changed over time is in
+`/var/lib/stashling/history/events-*.jsonl`, one JSON object per line.
 
 ## 8. What it deliberately never does
 

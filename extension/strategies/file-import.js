@@ -17,10 +17,18 @@
  */
 
 import { fromJsonl, shouldAccept, mergeBundle, createItem } from '../vendor/core/index.js'
-import { connectorFor, getConnector, listFor } from '../vendor/connectors/index.js'
+import { connectorFor, getConnector, listFor, forHost } from '../vendor/connectors/index.js'
+import { looksLikeObtExport } from '../vendor/connectors/openbrowsertabs.js'
 
-/** JSONL if the first non-blank line parses as an object with a known `type`. */
+export { looksLikeObtExport }
+
+/**
+ * JSONL if the first non-blank line parses as an object with a known `type` — and it is not an
+ * openbrowsertabs export, whose first line is ALSO a `meta`. Read as Stashling interchange, every
+ * one of its `node` lines is an unknown type, so the import "succeeds" with nothing in it.
+ */
 export function looksLikeInterchange(text) {
+  if (looksLikeObtExport(text)) return false
   const firstLine = String(text ?? '').split(/\r?\n/).find((l) => l.trim())
   if (!firstLine) return false
   try {
@@ -93,20 +101,29 @@ export function importSavedPage(html, opts = {}) {
 
   const items = []
   const problems = []
+  let carriesIntent = false
   raws.forEach((raw, index) => {
     try {
-      const partial = connector.normalize(raw, { ...ctx, index })
+      const normalized = connector.normalize(raw, { ...ctx, index })
+      if (!normalized) return
+      // Owner identity for links, the human's answers as an import: the rule every file host
+      // shares with the CLI (packages/connectors forHost), so the two cannot drift apart.
+      const { partial, writer } = forHost(connector, raw, normalized)
+      if (writer === 'import') carriesIntent = true
       // A saved page is not an observation made NOW: it may be months old. Connectors stamp
       // `membership: listed` at capture time, which here is import time, and the merge's
       // newest-checkedAt rule would then re-list an item a real sweep had since marked
       // unlisted. Strip the stamp; membership from an import can only ever be the default.
-      if (partial) items.push(createItem({ ...partial, membership: undefined }))
+      items.push(createItem({ ...partial, membership: undefined }))
     } catch (err) {
       problems.push({ index, message: err?.message ?? String(err) })
     }
   })
 
-  return { ok: true, connector: connector.id, listId, url, items, rawCount: raws.length, problems }
+  return {
+    ok: true, connector: connector.id, listId, url, items, rawCount: raws.length, problems,
+    writer: carriesIntent ? 'import' : 'connector',
+  }
 }
 
 /** A saved file has no URL of its own; the page usually says. Returns null rather than guessing. */

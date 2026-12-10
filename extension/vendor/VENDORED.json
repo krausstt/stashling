@@ -2,42 +2,98 @@
   "schema": 1,
   "generator": "scripts/sync-extension.mjs",
   "note": "Generated. Do not edit by hand — run `npm run sync`. `commit` and `generatedAt` are provenance only and are excluded from `--check`.",
-  "commit": "676147ccecf0e4437d974e8a5031ae260d3dc985",
-  "generatedAt": "2026-12-05T13:22:23.736Z",
+  "commit": "b203f0faa84832f9ea43197d87fc75ff326e4f1a",
+  "generatedAt": "2026-12-10T20:21:52.325Z",
   "files": [
+    {
+      "vendor": "connectors/_shared/dom.js",
+      "from": "packages/connectors/src/_shared/dom.js",
+      "bytes": 17273,
+      "sha256": "b46d3b74e43589534786a5796e49eaa35309c3294c970fb60209e95c24d663ef",
+      "rewritten": false
+    },
+    {
+      "vendor": "connectors/_shared/hash.js",
+      "from": "packages/connectors/src/_shared/hash.js",
+      "bytes": 1172,
+      "sha256": "d039b3246b7246948c8c93ed1ef6d6524b0bcc5447a993fd463fcd89c4d1330b",
+      "rewritten": false
+    },
     {
       "vendor": "connectors/_shared/html.js",
       "from": "packages/connectors/src/_shared/html.js",
-      "bytes": 11453,
-      "sha256": "0108e8d8f3bc88ad3ed6c2537435e3d9a7b3f0fd4624a56e9fdbd085a449877e",
+      "bytes": 11722,
+      "sha256": "844bfabc7f4b5e035d0364e9da3134899196d1f032e4f9cffc03348c8db9e1f5",
       "rewritten": false
     },
     {
       "vendor": "connectors/index.js",
       "from": "packages/connectors/src/index.js",
-      "bytes": 3188,
-      "sha256": "3c341853eee5177bc94ed5a7e4b4fb605936b5d3a3ff78a5b0d1c7eb6ba401d4",
-      "rewritten": false
+      "bytes": 5658,
+      "sha256": "6fbab5fec75b93f16bacd6dc20c37e60c70d5df32c2b1f6f21a9496714113086",
+      "rewritten": true
+    },
+    {
+      "vendor": "connectors/kleinanzeigen.js",
+      "from": "packages/connectors/src/kleinanzeigen.js",
+      "bytes": 34673,
+      "sha256": "6c9f9727c93982eb9e28e4f0c301e919989c5edbf7db8b1bcdc54561b7071bb6",
+      "rewritten": true
     },
     {
       "vendor": "connectors/makerworld.js",
       "from": "packages/connectors/src/makerworld.js",
-      "bytes": 31745,
-      "sha256": "bff12cc4f11564377ee94b2350f90a80cc966994cee5efab6e70a5ee45b22768",
+      "bytes": 34182,
+      "sha256": "c1239df0d315c533cf189699cbae7b87b921b1d441e134a8cadc25abddd8bc07",
       "rewritten": true
+    },
+    {
+      "vendor": "connectors/migrate/kleinanzeigen-companion.js",
+      "from": "packages/connectors/src/migrate/kleinanzeigen-companion.js",
+      "bytes": 26206,
+      "sha256": "4416d08618a933f853f00d56094e2a1d62437cbcca319630d069522f03587e33",
+      "rewritten": true
+    },
+    {
+      "vendor": "connectors/migrate/makerworld-suite.js",
+      "from": "packages/connectors/src/migrate/makerworld-suite.js",
+      "bytes": 23641,
+      "sha256": "14fa684237cbbc8f081ea64203c408fbec797a7b3f09393d4111e9bb5ca49c1b",
+      "rewritten": true
+    },
+    {
+      "vendor": "connectors/openbrowsertabs.js",
+      "from": "packages/connectors/src/openbrowsertabs.js",
+      "bytes": 22443,
+      "sha256": "0624a5c0983a52a3753b2911c8b9545a28f14524656b21f514f5002a5a970140",
+      "rewritten": true
+    },
+    {
+      "vendor": "connectors/plugins/kleinanzeigen-market.js",
+      "from": "packages/connectors/src/plugins/kleinanzeigen-market.js",
+      "bytes": 50452,
+      "sha256": "fd814c7c1709958c091ebac73ebbb8717114db4236ad7e2a85904cba6a651ec5",
+      "rewritten": false
+    },
+    {
+      "vendor": "connectors/plugins/kleinanzeigen-specs.js",
+      "from": "packages/connectors/src/plugins/kleinanzeigen-specs.js",
+      "bytes": 52733,
+      "sha256": "006f601bfdbe80af15116e6dc1aff3857f106ac08f39390a4b0f44c6341e1110",
+      "rewritten": false
     },
     {
       "vendor": "connectors/youtube.js",
       "from": "packages/connectors/src/youtube.js",
-      "bytes": 28561,
-      "sha256": "804406b0f6ff4f05a27cf44eecab15740b329e665260dfc3edd81ceb77ed9472",
+      "bytes": 32307,
+      "sha256": "1b04bd5aac4e7e6e10eca2f97f5ea8c4e594159ddd4da59c512fc2c42ba2b09a",
       "rewritten": true
     },
     {
       "vendor": "core/connector.js",
       "from": "packages/core/src/connector.js",
-      "bytes": 7355,
-      "sha256": "cd158c2f5cb809e93948af9488b47d99d5871814dab115533589a11fa82735a3",
+      "bytes": 7926,
+      "sha256": "013c816ecfb045413144fea61be3aaaf57830178187d2780fa32906d007bd781",
       "rewritten": false
     },
     {
@@ -78,8 +134,8 @@
     {
       "vendor": "core/merge.js",
       "from": "packages/core/src/merge.js",
-      "bytes": 7286,
-      "sha256": "7fdeae54c0d978ba4a975e57d55890b6ca34c95316a21dffae4b87c927d2929b",
+      "bytes": 7819,
+      "sha256": "c38514d5c9711b69b47f3ab2db5dd9e074ae1e9bdb9b81d24a81e621657f5c4c",
       "rewritten": false
     },
     {
@@ -106,8 +162,8 @@
     {
       "vendor": "core/url.js",
       "from": "packages/core/src/url.js",
-      "bytes": 9904,
-      "sha256": "ced62b04968d6c7245d6f83620fc689c120533855968205f779d6454b050e5d3",
+      "bytes": 10535,
+      "sha256": "094418f628de017c2c55c9f02071ce1ae0dd15b7be1f653a8fc3a8e2a0002b96",
       "rewritten": false
     }
   ]

@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "source": "openbrowsertabs",
+  "note": "Committed fixtures are SYNTHETIC: invented URLs, labels and notes in the shape of openbrowsertabs' interchange export (Exporter.writeInterchange, schema 7) and of a shared .txt link list. A real export is the owner's reading history and stays local. See README.md in this directory.",
+  "files": [
+    {
+      "path": "export.fixture.jsonl",
+      "role": "committed",
+      "bytes": 4027,
+      "sha256": "a60410cd255ed05e67bca389fbb9e34ff09968c921bbfce72d675a64f13371fb",
+      "describes": "A schema-7 export: a meta line, 12 node lines and one cloud-batch edge line that must be skipped. Encodes links INTO the other fixtures (a youtu.be share of Watch Later's vidAAAAAAAA, a /shorts/ link to vidDDDDDDDD, a German-locale MakerWorld link to model 9000001, a Kleinanzeigen ad 1000000001 with a different slug, numbers and utm), two keys that collapse after normalisation, an invalid reaction ('interessant'), a whitespace-mangled note, an 'untagged' tag, a user summary, and two github.com links of one org.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "links.fixture.txt",
+      "role": "committed",
+      "bytes": 483,
+      "sha256": "dc42deeb220c28852d067b13d5e103885400577e9f9bb67e6f7ae525a76de9ca",
+      "describes": "A pasted list in openbrowsertabs' LinkParser shape: trailing '.', ',' and ';' trimmed, a duplicate differing only by a trailing slash, a Google click-tracking wrapper, and a scheme-less host that is not a link.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "devtools-json-list.fixture.json",
+      "role": "committed",
+      "bytes": 5945,
+      "sha256": "152fe382efc34c08946fcf03c587611be926ac96aadeca7cf286bf8809676728",
+      "describes": "A Chrome DevTools /json/list as `stashling tabs` reads it from a phone: 14 targets of which 9 are http(s) page tabs. Non-tabs to filter: chrome://newtab, about:blank, a content:// download, a service_worker and an iframe. Shapes: an empty title and a title equal to its URL (both fall back to the URL's words), a faviconUrl, the same page twice under www./slash/utm variants (one item, two tabs), a youtube.com watch link to the YouTube fixture's vidAAAAAAAA (derived thumbnail), a mydealz deal (synthetic id 9900001), a router on 192.168.178.1 and a MakerWorld model (both never fetched by --enrich).",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "proc-net-unix.fixture.txt",
+      "role": "committed",
+      "bytes": 752,
+      "sha256": "567f0b06779d67ac45c7527a977ddcf9ce21f07253244ee27f8507a528ee7900",
+      "describes": "An Android /proc/net/unix excerpt: chrome_devtools_remote listed twice (listening + connected), a webview_devtools_remote_<pid> to ignore, another browser's <package>_devtools_remote, a chrome_devtools_remote_<pid>, and sockets that are not DevTools at all.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "page-article.fixture.html",
+      "role": "committed",
+      "bytes": 1339,
+      "sha256": "02dc4ddfc8c761a95a479cdcbd7bdee8188d7437887bfefe933a39a1e2ccc212",
+      "describes": "An article for --enrich: og:title/description/image (relative)/site_name/type, article:published_time beside a differing JSON-LD datePublished (the meta tag wins), twitter:image, HTML entities in the title, html lang, and Cloudflare's ordinary /cdn-cgi/challenge-platform script, which must NOT count as a challenge.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "page-product.fixture.html",
+      "role": "committed",
+      "bytes": 1352,
+      "sha256": "5fbfed59f377de12ec0fd9539baff3d048df65167fdddabe0fb52b5d56b55880",
+      "describes": "A shop page for --enrich: Product JSON-LD in an @graph with a BreadcrumbList, an offers array whose first offer has no price, a lowercase priceCurrency, schema.org availability URLs, product:price meta tags that disagree (JSON-LD wins), and a related Product later in the body that must not be read.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "page-deal.fixture.html",
+      "role": "committed",
+      "bytes": 2826,
+      "sha256": "a1e087b1dd91b95ee11805565d8a00f69629471f9f68cbe0dabc9b9dd2de2e11",
+      "describes": "A Pepper-platform (mydealz) deal page in the shape measured on one public deal on 2026-11-23, values invented: no og:* tags, site-only JSON-LD, <main data-t-d='{\"threadId\":N}'>, related deals with their own prices BEFORE the deal, and the deal object (price, isExpired:false, title, metaDescription with braces and escaped quotes, nested shipping.price) in a single-quoted data-vue3 attribute.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "page-deal-expired.fixture.html",
+      "role": "committed",
+      "bytes": 1047,
+      "sha256": "1e41f3b8a97a633c376755a38d64c6d11e7239793fb8bb1d75b3779ca96a1276",
+      "describes": "The same deal shape, expired: isExpired:true (NOT observed on a real page; inferred from the key), displayPrice with a euro sign, the thread id only in the URL, and the state HTML-escaped (&quot;) in a double-quoted attribute.",
+      "regenerate": "Hand-authored. Edit directly."
+    },
+    {
+      "path": "page-challenge.fixture.html",
+      "role": "committed",
+      "bytes": 479,
+      "sha256": "815171e925c036e6347c3fdfb02e83c4e9b40d3391971350e8c63e96c75b4dfb",
+      "describes": "A bot-check interstitial: 'Nur einen Moment…' title and a _cf_chl_opt object. One strike for its host under --enrich; never solved, never retried.",
+      "regenerate": "Hand-authored. Edit directly."
+    }
+  ]
+}

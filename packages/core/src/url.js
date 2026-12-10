@@ -20,7 +20,13 @@
  *     dedup key, which is the one bug this whole architecture exists to prevent.
  *     `quotePlus` below reproduces java.net.URLEncoder's exact unreserved set.
  *
- * Parity is locked by `test/url.parity.test.js` against `fixtures/golden/url-parity.json`.
+ * Parity is locked by `test/url.parity.test.js`: openbrowsertabs' 14 UrlNormalizerTest vectors
+ * (themselves cross-validated against its Python pipeline), verbatim. Until 2026-10-30 this line
+ * named a test and a fixture that did not exist.
+ *
+ * ONE DELIBERATE DIVERGENCE: `canonicalizeUrl` unwraps up to `maxUnwraps` (3) nested wrappers,
+ * where Kotlin unwraps once. A Google redirect to a Google redirect resolves to the real target
+ * here. Identity is computed by this code for every source, so it stays self-consistent.
  */
 
 /**
@@ -176,7 +182,9 @@ export function unwrapAmp(url) {
     if (m) {
       let rest = m[1]
       if (s.query) rest += '?' + s.query
-      return 'https://' + rest.replace(/\.amp(?=$|\?)/, '')
+      // GLOBAL, as Kotlin's Regex.replace and Python's re.sub are: `/amp/s/a/x.amp?y=z.amp` loses
+      // both. A non-global replace kept the second, so one wrapped link got two dedup keys.
+      return 'https://' + rest.replace(/\.amp(?=$|\?)/g, '')
     }
   }
 

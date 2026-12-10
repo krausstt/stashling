@@ -98,11 +98,19 @@ fi
 
 _h "the services"
 
-for u in stashling-display stashling-wm stashling-chrome; do
+for u in stashling-display stashling-wm stashling-chrome stashling-explorer; do
   systemctl is-active --quiet "$u.service" \
     && _ok "$u is active" \
     || _no "$u is NOT active" "journalctl -u $u -n 50 --no-pager"
 done
+
+# The explorer runs as the collector's user; what keeps a bug in it away from your logins is that
+# the profile does not exist in its view of the filesystem. Check the unit still says so.
+if systemctl show stashling-explorer.service -p InaccessiblePaths --value 2>/dev/null | grep -q 'chrome-profile'; then
+  _ok "the explorer cannot see the Chrome profile (InaccessiblePaths)"
+else
+  _no "the explorer unit does not hide the Chrome profile" "re-run bootstrap.sh; never remove InaccessiblePaths from stashling-explorer.service"
+fi
 
 if DISPLAY=":$DISPLAY_NUM" sudo -u "$STASH_USER" xdpyinfo >/dev/null 2>&1; then
   geo="$(DISPLAY=":$DISPLAY_NUM" sudo -u "$STASH_USER" xdpyinfo | awk '/dimensions:/{print $2; exit}')"
@@ -122,6 +130,21 @@ DISPLAY=":$DISPLAY_NUM" sudo -u "$STASH_USER" sh -c 'command -v xprop >/dev/null
 # ── the two listening sockets, which are the whole security surface ─────────────────────────
 
 _h "listening sockets"
+
+EXPLORER_PORT="${EXPLORER_PORT:-8740}"
+ex_line="$(ss -ltnH "sport = :$EXPLORER_PORT" 2>/dev/null)"
+if [[ -z "$ex_line" ]]; then
+  _wa "nothing is listening on $EXPLORER_PORT" "the explorer service may be down"
+elif grep -qE '127\.0\.0\.1:|\[::1\]:' <<<"$ex_line"; then
+  _ok "the explorer on $EXPLORER_PORT is bound to localhost only"
+  # The DNS-rebinding guard: a page in the box's own Chrome could point a domain at 127.0.0.1.
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 -H 'Host: evil.example.com' "http://127.0.0.1:$EXPLORER_PORT/data/items" 2>/dev/null)"
+  [[ "$code" == "421" ]] \
+    && _ok "the explorer refuses a foreign Host header (421)" \
+    || _no "the explorer answered $code to Host: evil.example.com" "its DNS-rebinding guard is not working — a page in the box's Chrome could read your collection"
+else
+  _wa "the explorer on $EXPLORER_PORT listens beyond localhost" "fine on a Tailscale address you chose; anyone who can reach it can read your collection"
+fi
 
 VNC_PORT=$((5900 + DISPLAY_NUM))
 vnc_line="$(ss -ltnH "sport = :$VNC_PORT" 2>/dev/null)"
@@ -269,6 +292,20 @@ if [[ -f "$CFG" ]]; then
     _ok "every target has a real minRows"
   fi
 
+  # The config's blockedUrlPatterns replace the driver's built-in list, and bootstrap.sh never
+  # rewrites an existing config. A box set up before the whole-segment fix therefore still
+  # carries `/login\b`-style patterns, which call a saved search like /login-tisch a login wall
+  # and report it needs-human on every sweep.
+  stale_walls="$(node -e '
+    import("'"$STASH_OPT"'/driver/collect.mjs").then(async (m) => {
+      const cfg = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
+      process.stdout.write(m.outdatedBlockedPatterns(cfg.blockedUrlPatterns).join("  "))
+    }).catch(() => {})
+  ' "$CFG" 2>/dev/null)"
+  [[ -n "$stale_walls" ]] \
+    && _wa "blockedUrlPatterns still use the old \\b form: $stale_walls" \
+           "they mistake a saved search whose name starts with login, sign-in, challenge or captcha for a wall. Copy blockedUrlPatterns from stashling.example.json in your checkout, or delete the key to use the driver's built-in list."
+
   grep -q 'YOUR-HANDLE' "$CFG" \
     && _wa "a target still contains YOUR-HANDLE" "MakerWorld list URLs contain your own handle" \
     || true
@@ -315,6 +352,73 @@ if [[ -f "$last" ]]; then
     || _wa "the last sweep is more than 48h old" "the timer may be firing into an already-active unit, which systemd will not restart and will not report"
 else
   _wa "no sweep has run yet" "sudo -u $STASH_USER node $STASH_OPT/driver/collect.mjs --config $CFG"
+fi
+
+# What the sweep did AFTER the captures: detail fetches, the change log, the pictures.
+if [[ -f "$last" ]]; then
+  after="$(node -e '
+    const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));
+    const e=(r.enrich||[]).map(x=>x.ok?`${x.connectorId}: ${x.attempted??0}/${x.selected??0} fetched${x.stoppedBecause&&x.stoppedBecause!=="done"?" ("+x.stoppedBecause+")":""}`:`${x.connectorId}: ${x.reason}`).join("; ");
+    const s=(r.history?.suspicious||[]).length;
+    process.stdout.write(JSON.stringify({ e, s, errors:(r.errors||[]).length, rate:(r.enrich||[]).some(x=>x.stoppedBecause==="rate-limited"), graph:r.graphError||"", market:r.marketError||"" }));
+  ' "$last" 2>/dev/null)"
+  if [[ -n "$after" ]]; then
+    e="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).e)' "$after")"
+    [[ -n "$e" ]] && _ok "detail fetches: $e"
+    node -e 'process.exit(JSON.parse(process.argv[1]).rate?1:0)' "$after" \
+      || _wa "a site rate-limited the last detail run" "the box backs off by itself; if this persists, lower budgetPerRun or the timer frequency"
+    node -e 'process.exit(JSON.parse(process.argv[1]).s?1:0)' "$after" \
+      && _ok "no suspicious capture in the last sweep" \
+      || _no "the last sweep saw a SUSPICIOUS capture (more than half a list 'left' at once)" \
+             "nothing was recorded as removed. It is the earliest sign a parser has drifted — capture the page (see the connector's fixtures README) before trusting the next sweeps"
+    node -e 'process.exit(JSON.parse(process.argv[1]).errors?1:0)' "$after" \
+      || _no "the last sweep's after-steps reported errors" "see errors in $last"
+    # Kept out of `errors` by the driver on purpose (a broken graph never fails a sweep), so it
+    # is only ever a warning here.
+    g_err="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).graph)' "$after")"
+    [[ -n "$g_err" ]] \
+      && _wa "the last sweep could not rebuild the graph" "$g_err -- collection is unaffected; the explorer shows the previous graph.json, if any"
+    # The same for the Kleinanzeigen market step (grouping, price rating) — most often a
+    # broken local rules file.
+    m_err="$(node -e 'process.stdout.write(JSON.parse(process.argv[1]).market)' "$after")"
+    [[ -n "$m_err" ]] \
+      && _wa "the last sweep could not rebuild the market view" "$m_err -- collection is unaffected; check marketRulesFile in /etc/stashling/stashling.json"
+  fi
+fi
+
+latest="$STASH_HOME/exports/latest.jsonl"
+if [[ -f "$latest" ]]; then
+  age_h=$(( ( $(date +%s) - $(stat -c '%Y' "$latest") ) / 3600 ))
+  n_items="$(grep -c '^{"type":"item"' "$latest" 2>/dev/null || echo 0)"
+  [[ $age_h -le 2 ]] \
+    && _ok "latest.jsonl: $n_items items, written ${age_h}h ago (the explorer reads this)" \
+    || _wa "latest.jsonl is ${age_h}h old" "the explorer is showing stale data; check the last sweep"
+else
+  _wa "no exports/latest.jsonl yet" "the explorer stays empty until the first sweep writes it"
+fi
+
+# The graph is rebuilt right after the export, in the same after-sweep run, so it should never
+# be much older than latest.jsonl. If it is, the graph step is failing on its own -- the sweep
+# itself stays green (the driver records the failure as graphError, not in errors), because a
+# broken graph must never stop collection.
+graphf="$STASH_HOME/graph/graph.json"
+if [[ -f "$graphf" ]]; then
+  if g="$(node -e '
+      const s = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
+      if (s.type !== "stashling-graph") process.exit(2)
+      const fresh = (s.digest?.newConnections ?? []).length
+      process.stdout.write(`${s.nodes.length} items, ${s.edges.length} connections, ${fresh} new across sources`)
+    ' "$graphf" 2>/dev/null)"; then
+    if [[ -f "$latest" ]] && (( $(stat -c '%Y' "$latest") - $(stat -c '%Y' "$graphf") > 600 )); then
+      _wa "graph.json is older than latest.jsonl" "the graph step failed after the last sweep -- journalctl -u stashling-collect | grep graph"
+    else
+      _ok "graph.json: $g (the explorer's Entdecken view reads this)"
+    fi
+  else
+    _no "graph.json is unreadable or not a Stashling graph" "delete it; the next sweep writes it again -- it is derived, nothing is lost"
+  fi
+else
+  _wa "no graph/graph.json yet" "the explorer works without it, minus Entdecken and Verbindungen; the next sweep writes it"
 fi
 
 # A lock left by a killed sweep used to stop collection forever while every tick exited green.

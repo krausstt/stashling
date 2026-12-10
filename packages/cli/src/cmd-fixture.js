@@ -72,7 +72,7 @@ without looking is how a regression becomes the new expected behaviour.`,
     const now = values.now ? Number(values.now) : 0
     if (values.now && !Number.isFinite(now)) throw new UsageError('--now must be a number (epoch ms)')
 
-    const { items, rawCount, problems } = runConnector(connector, html, {
+    const { items, rawCount, problems } = await runConnector(connector, html, {
       url: values.url, list: values.list, listId: values.list, now, strategy: 'file-import', file,
     })
 

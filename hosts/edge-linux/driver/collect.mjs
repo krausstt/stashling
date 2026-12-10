@@ -42,9 +42,15 @@ import {
 } from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { Cdp, discover, evaluate } from './cdp.mjs'
+import { recordSweep, writeAtomic } from './history.mjs'
+import { cacheThumbs } from './thumbs.mjs'
+import { buildSidecar, readPrevious, writeSidecar } from './graphstep.mjs'
+import {
+  buildMarketSidecar, defaultMarketFile, readJsonInput, readPreviousMarket, readPriceEvents, writeMarket,
+} from './marketstep.mjs'
 
 const DEFAULT_CONFIG = '/etc/stashling/stashling.json'
 const DEFAULT_EXTENSION_DIR = '/opt/stashling/extension'
@@ -55,16 +61,49 @@ const DEFAULT_EXTENSION_DIR = '/opt/stashling/extension'
  */
 const DEFAULT_STALE_LOCK_MS = 25 * 60_000
 
-/** Paths a platform sends you to when the session is gone or a challenge is in the way. */
+/**
+ * Paths a platform sends you to when the session is gone or a challenge is in the way.
+ *
+ * The path words must be a WHOLE segment. `\b` was not enough: `-` is a word boundary, so
+ * `/login\b` also matched a saved search like /s-10115/login-tisch/k0, and that target would
+ * have reported needs-human on every sweep for as long as it existed.
+ */
+const SEGMENT_END = '(?=[/?#.]|$)'
 const DEFAULT_BLOCKED = [
   'accounts\\.google\\.com',
   'consent\\.(youtube|google)\\.',
   '/sorry/',            // Google's rate-limit / unusual-traffic interstitial
-  '/signin\\b',
-  '/login\\b',
-  '/challenge\\b',
-  '/captcha\\b',
+  `/sign-?in${SEGMENT_END}`,       // /signin and Bambu Lab's /sign-in
+  `/login${SEGMENT_END}`,
+  // Kleinanzeigen's login is German ("einloggen"), which neither of the above matches; a lapsed
+  // session would otherwise surface as "the parser kept 0 items — markup changed", the wrong
+  // diagnosis. NOT verified against a live redirect; confirm on the first logged-out sweep.
+  'einloggen',
+  'login\\.kleinanzeigen\\.de',
+  `/challenge${SEGMENT_END}`,
+  `/captcha${SEGMENT_END}`,
 ]
+
+/**
+ * Saved searches whose slug merely STARTS with a wall word (synthetic postcode). Not walls. A
+ * configured pattern that matches one is the old `\b` form: the config's own list replaces
+ * DEFAULT_BLOCKED and bootstrap.sh never rewrites an existing config, so a box set up before the
+ * whole-segment fix keeps those patterns until someone changes them by hand.
+ */
+const LISTS_NOT_WALLS = [
+  'https://www.kleinanzeigen.de/s-10115/login-tisch/k0',
+  'https://www.kleinanzeigen.de/s-10115/sign-in-schild/k0',
+  'https://www.kleinanzeigen.de/s-10115/signin-schild/k0',
+  'https://www.kleinanzeigen.de/s-10115/challenge-coin/k0',
+  'https://www.kleinanzeigen.de/s-10115/captcha-buch/k0',
+]
+
+/** The configured patterns that would report one of those lists as needs-human. PURE; doctor.sh warns on any. */
+export function outdatedBlockedPatterns(patterns) {
+  return (Array.isArray(patterns) ? patterns : []).filter((re) => {
+    try { return LISTS_NOT_WALLS.some((u) => new RegExp(re, 'i').test(u)) } catch { return false }
+  })
+}
 
 const log = (...a) => console.log(...a)
 const warn = (...a) => console.error(...a)
@@ -91,7 +130,29 @@ export function validateConfig(cfg) {
         p.push(`targets[${i}]: minRows must be an integer >= 1 — the row count below which a `
           + 'capture is treated as truncated rather than complete')
       }
+      if (t?.fullSnapshot !== undefined && typeof t.fullSnapshot !== 'boolean') {
+        p.push(`targets[${i}]: fullSnapshot must be true or false`)
+      }
+      // A real switch. The example config once "disabled" a target with an explanatory key
+      // nothing read, so the target with the placeholder URL ran on the first sweep.
+      if (t?.enabled !== undefined && typeof t.enabled !== 'boolean') {
+        p.push(`targets[${i}]: enabled must be true or false`)
+      }
     })
+    if (cfg.targets.length && cfg.targets.every((t) => t?.enabled === false)) {
+      p.push('every target is disabled — enable at least one')
+    }
+  }
+  if (cfg.enrich !== undefined) {
+    if (!Array.isArray(cfg.enrich)) p.push('enrich must be an array of { connectorId, budget? }')
+    else {
+      cfg.enrich.forEach((e, i) => {
+        if (!e?.connectorId || typeof e.connectorId !== 'string') p.push(`enrich[${i}]: connectorId is required`)
+        if (e?.budget !== undefined && !(Number.isInteger(e.budget) && e.budget > 0)) {
+          p.push(`enrich[${i}]: budget must be a positive integer`)
+        }
+      })
+    }
   }
   return p
 }
@@ -102,8 +163,18 @@ export function loadConfig(file) {
   if (problems.length) {
     throw new Error(`invalid ${file}:\n  - ${problems.join('\n  - ')}`)
   }
-  return {
+  const out = {
     exportDir: null,
+    enrich: [],
+    enrichTimeoutMs: 5 * 60_000,
+    // Written after every sweep. `latestFile` is the slim export the explorer reads; the change
+    // log in `historyDir` is the price history; `thumbsDir` is the picture cache.
+    latestFile: '/var/lib/stashling/exports/latest.jsonl',
+    historyDir: '/var/lib/stashling/history',
+    thumbsDir: '/var/lib/stashling/thumbs',
+    thumbsPerSweep: 40,
+    graphFile: '/var/lib/stashling/graph/graph.json',
+    graphDir: '/opt/stashling/graph',
     extensionDir: DEFAULT_EXTENSION_DIR,
     extensionId: null,
     staleLockMs: DEFAULT_STALE_LOCK_MS,
@@ -112,8 +183,17 @@ export function loadConfig(file) {
     blockedUrlPatterns: DEFAULT_BLOCKED,
     pageLoadTimeoutMs: 60_000,
     collectTimeoutMs: 8 * 60_000,
+    // The Kleinanzeigen market step's inputs. Both files are the owner's own (taxonomy, anchors)
+    // and optional; without a rules file the plugin's generic example rules apply.
+    marketRulesFile: null,
+    marketAnchorsFile: null,
+    marketRadiusKm: 12,
+    marketLocationId: null,
     ...cfg,
   }
+  // Next to the graph unless set: a box that moved graphFile moved its state root with it.
+  if (!out.marketFile) out.marketFile = defaultMarketFile(out.graphFile)
+  return out
 }
 
 // ── a lock, because two sweeps at once is two Chromes fighting over one active tab ──────────
@@ -246,6 +326,57 @@ function sendMessage(cdp, sessionId, type, payload, timeoutMs) {
   return evaluate(cdp, sessionId, expr, { timeoutMs })
 }
 
+// ── the two verdicts a sweep can reach without a browser ───────────────────────────────────
+
+/**
+ * Did the page land on a wall a human has to pass? Returns the pattern that matched, or null.
+ * PURE. A lapsed session redirects to a sign-in page that returns 200 and parses to zero rows,
+ * so this is checked on the FINAL url, before anything is collected. The box never tries to
+ * get past what it finds there; it reports needs-human and moves on.
+ */
+export function blockedBy(finalUrl, patterns) {
+  return (patterns ?? []).find((re) => new RegExp(re, 'i').test(String(finalUrl))) ?? null
+}
+
+/**
+ * Is a capture complete enough to be believed? Returns null when it is, otherwise
+ * `{ reason, detail }`. PURE, because this is the decision that separates "collected 7% of a
+ * list and said so" from "collected 7% of a list and merged it as the whole".
+ *
+ * Order matters for the message: a short capture that also hit the deadline is a scroll-budget
+ * problem, not a login problem.
+ */
+export function incompleteness({ settled, stoppedBecause, rowsSeen = 0, items = 0 }, minRows) {
+  if (!settled) {
+    return {
+      reason: 'not-settled',
+      detail: `the scroll stopped because "${stoppedBecause}", not because the list `
+        + 'ended — raise acquisition.autoScroll.maxMs or accept a partial capture',
+    }
+  }
+  if (rowsSeen < minRows) {
+    return {
+      reason: 'truncated',
+      detail: `saw ${rowsSeen} rows, expected at least ${minRows}. `
+        + 'A settled scroll that is short usually means the tab was not visible, or the '
+        + 'session is half-logged-in.',
+    }
+  }
+  // The same floor against what the PARSER kept, not just what the page rendered. They differ
+  // exactly when it matters: if Kleinanzeigen changes its remove button, the strict watchlist
+  // filter correctly keeps 0 entries while ~170 <article>s still render — and a sweep judged on
+  // rendered rows alone would report a complete, empty Merkliste.
+  if (items < minRows) {
+    return {
+      reason: 'parsed-short',
+      detail: `the page rendered ${rowsSeen} rows but the parser kept ${items}, `
+        + `expected at least ${minRows}. The markup probably changed — see the `
+        + 'connector\'s fixtures README for how to capture a page for a fix.',
+    }
+  }
+  return null
+}
+
 // ── one target ──────────────────────────────────────────────────────────────────────────────
 
 async function sweepTarget(cdp, extId, target, cfg) {
@@ -280,7 +411,7 @@ async function sweepTarget(cdp, extId, target, cfg) {
     //    page that returns 200 and parses to zero rows.
     const finalUrl = await evaluate(cdp, site, 'location.href', { awaitPromise: false })
     out.finalUrl = finalUrl
-    const blocked = (cfg.blockedUrlPatterns ?? []).find((re) => new RegExp(re, 'i').test(String(finalUrl)))
+    const blocked = blockedBy(finalUrl, cfg.blockedUrlPatterns)
     if (blocked) {
       out.reason = 'needs-human'
       out.detail = `redirected to ${finalUrl} (matched /${blocked}/)`
@@ -334,7 +465,7 @@ async function sweepTarget(cdp, extId, target, cfg) {
       // disappearance sweep must not mark anything gone on a capture the operator would call
       // truncated, and by the time this driver sees the reply the sweep has already run.
       const res = await sendMessage(cdp, page, 'collect', { tabId, url: target.url, minRows: target.minRows }, cfg.collectTimeoutMs)
-      out.result = res
+      out.result = res && typeof res === 'object' ? { ...res, ids: undefined } : res
 
       if (!res || res.error) {
         out.reason = 'collect-failed'
@@ -349,24 +480,19 @@ async function sweepTarget(cdp, extId, target, cfg) {
 
       out.rowsSeen = res.rowsSeen ?? 0
       out.parsed = res.parsed ?? 0
+      out.items = res.items ?? 0
       out.added = res.added ?? 0
       out.merged = res.merged ?? 0
       out.settled = Boolean(res.settled)
       out.stoppedBecause = res.stoppedBecause ?? null
+      // Kept off `out` itself so last-run.json stays readable; the sweep reads it from here.
+      Object.defineProperty(out, 'ids', { value: Array.isArray(res.ids) ? res.ids : null, enumerable: false })
 
-      // 8. The two completeness assertions. Order matters for the message: a short capture that
-      //    also hit the deadline is a scroll-budget problem, not a login problem.
-      if (!out.settled) {
-        out.reason = 'not-settled'
-        out.detail = `the scroll stopped because "${out.stoppedBecause}", not because the list `
-          + 'ended — raise acquisition.autoScroll.maxMs or accept a partial capture'
-        return out
-      }
-      if (out.rowsSeen < target.minRows) {
-        out.reason = 'truncated'
-        out.detail = `saw ${out.rowsSeen} rows, expected at least ${target.minRows}. `
-          + 'A settled scroll that is short usually means the tab was not visible, or the '
-          + 'session is half-logged-in.'
+      // 8. The completeness assertions.
+      const short = incompleteness(out, target.minRows)
+      if (short) {
+        out.reason = short.reason
+        out.detail = short.detail
         return out
       }
 
@@ -480,7 +606,8 @@ export async function sweep(cfg) {
     log(`extension: ${extId} (from ${ext.via}; worker ${ext.awake ? 'awake' : 'asleep'})`)
 
     const results = []
-    for (const [i, target] of cfg.targets.entries()) {
+    const targets = cfg.targets.filter((t) => t.enabled !== false)
+    for (const [i, target] of targets.entries()) {
       if (i > 0) {
         // Politeness, and the one-active-tab rule: strictly one target at a time, with a gap
         // that is not a metronome. The capture randomises its own scroll intervals for the same
@@ -491,6 +618,8 @@ export async function sweep(cfg) {
       }
       log(`--- ${target.name} ---`)
       const r = await sweepTarget(cdp, extId, target, cfg)
+      // Carried on the result, so nothing downstream has to re-align results with targets.
+      Object.defineProperty(r, 'fullSnapshot', { value: target.fullSnapshot === true, enumerable: false })
       results.push(r)
       if (r.ok) {
         log(`ok: ${r.rowsSeen} rows, ${r.added} new, ${r.merged} merged (${Math.round(r.ms / 1000)}s)`)
@@ -498,10 +627,171 @@ export async function sweep(cfg) {
         warn(`FAIL ${r.name}: ${r.reason} — ${r.detail ?? ''}`)
       }
     }
-    return { extId, port: found.port, results }
+    const after = await afterSweep(cdp, extId, cfg, results)
+    return { extId, port: found.port, results, ...after }
   } finally {
     cdp.close()
   }
+}
+
+/** `deriveThumbUrl` from the installed connectors — a Node host CAN import them (ADR-0007). */
+async function loadDerive(cfg) {
+  try {
+    const mod = await import(pathToFileURL(path.join(cfg.extensionDir, 'vendor', 'connectors', 'index.js')).href)
+    return (item) => mod.getConnector?.(item.source)?.deriveThumbUrl?.(item) ?? null
+  } catch {
+    return null
+  }
+}
+
+/** The installed connector registry's identity rule, for links into collected sites. */
+async function loadCanonicalFor(cfg) {
+  try {
+    const mod = await import(pathToFileURL(path.join(cfg.extensionDir, 'vendor', 'connectors', 'index.js')).href)
+    return typeof mod.canonicalFor === 'function' ? mod.canonicalFor : null
+  } catch {
+    return null
+  }
+}
+
+/** The kleinanzeigen market plugin, from the installed extension's vendored connectors. */
+async function loadMarketLib(cfg) {
+  return import(pathToFileURL(path.join(cfg.extensionDir, 'vendor', 'connectors', 'plugins', 'kleinanzeigen-market.js')).href)
+}
+
+/** @stashling/graph as installed on the box (bootstrap copies packages/graph/src there). */
+async function loadGraphLib(cfg) {
+  return import(pathToFileURL(path.join(cfg.graphDir, 'index.js')).href)
+}
+
+const generationOfJsonl = (text) => {
+  const first = String(text ?? '').split('\n', 1)[0]
+  try { return Number(JSON.parse(first)?.generation) || 0 } catch { return 0 }
+}
+
+const itemsOfJsonl = (text) => String(text ?? '').split('\n')
+  .filter((l) => l.startsWith('{"type":"item"'))
+  .map((l) => { try { return JSON.parse(l) } catch { return null } })
+  .filter(Boolean)
+
+/**
+ * After the captures: detail fetches, then the slim export, the change log and the pictures.
+ * Each step is isolated — a failed thumbnail run must not cost the price history.
+ */
+export async function afterSweep(cdp, extId, cfg, results) {
+  const out = { enrich: [], latest: null, history: null, thumbs: null, errors: [] }
+  let opened
+  try {
+    opened = await openExtensionPage(cdp, extId, cfg.pageLoadTimeoutMs)
+  } catch (err) {
+    out.errors.push(err?.message ?? String(err))
+    warn(`FAIL after sweep: ${out.errors[0]}`)
+    return out
+  }
+  const { targetId, sessionId: page } = opened
+  try {
+    for (const e of cfg.enrich ?? []) {
+      log(`--- enrich ${e.connectorId} ---`)
+      let r
+      try {
+        r = await sendMessage(cdp, page, 'enrich', { connectorId: e.connectorId, budget: e.budget }, cfg.enrichTimeoutMs)
+      } catch (err) {
+        r = { ok: false, reason: 'error', error: err?.message ?? String(err) }
+      }
+      out.enrich.push({ connectorId: e.connectorId, ...r })
+      if (r?.ok) {
+        log(`ok: ${r.attempted ?? 0} fetched of ${r.selected ?? 0} due — ${r.success ?? 0} enriched, `
+          + `${r.gone ?? 0} gone, ${r.retryable ?? 0} to retry${r.stoppedBecause && r.stoppedBecause !== 'done' ? ` (stopped: ${r.stoppedBecause})` : ''}`)
+        if (r.stoppedBecause === 'rate-limited') warn(`${e.connectorId}: the site rate-limited this run; it will back off`)
+      } else if (r?.reason !== 'already-running') {
+        warn(`FAIL enrich ${e.connectorId}: ${r?.reason} ${r?.error ?? ''}`)
+      }
+    }
+
+    const exp = await sendMessage(cdp, page, 'exportAll', { slim: true }, 5 * 60_000)
+    if (!exp?.ok) throw new Error(`slim export failed: ${exp?.error ?? 'no reply'}`)
+    writeAtomic(cfg.latestFile, exp.text)
+    out.latest = { file: cfg.latestFile, count: exp.count }
+    const items = itemsOfJsonl(exp.text)
+
+    try {
+      // Only targets declared fullSnapshot AND that passed every completeness check may say
+      // what left a list. See history.mjs for why "left" is gated twice.
+      const completeLists = new Map()
+      for (const r of results) {
+        if (r.ok && r.fullSnapshot === true && r.list && Array.isArray(r.ids)) completeLists.set(r.list, r.ids)
+      }
+      out.history = recordSweep(cfg.historyDir, items, { at: Date.now(), completeLists })
+      const h = out.history
+      log(`history: ${h.events} change(s) — ${h.metric} price/metric, ${h.liveness} liveness, ${h.sale} sale state, `
+        + `${h.joined} joined, ${h.left} left, ${h.new} new`)
+      for (const s of h.suspicious) {
+        warn(`SUSPICIOUS: ${s.left} of ${s.of} items "left" ${s.list} in one sweep — not believed, baseline kept`)
+      }
+    } catch (err) {
+      out.errors.push(`history: ${err?.message ?? err}`)
+    }
+
+    try {
+      // The knowledge graph, rebuilt from the collection after every sweep: a derived sidecar
+      // the explorer reads. Losing it costs nothing; the next sweep writes it again.
+      const lib = await loadGraphLib(cfg)
+      const side = buildSidecar({
+        items, lib, canonicalFor: await loadCanonicalFor(cfg),
+        previous: readPrevious(cfg.graphFile), now: Date.now(), generation: generationOfJsonl(exp.text),
+      })
+      writeSidecar(cfg.graphFile, side)
+      out.graph = { ...side.stats, communities: side.communities.length, newConnections: side.digest?.newConnections?.length ?? 0 }
+      log(`graph: ${side.stats.edges} connections over ${side.stats.items} items (${side.stats.crossSource} across sources), `
+        + `${out.graph.newConnections} new across sources since the last sweep`)
+    } catch (err) {
+      // NOT an after-sweep error. The graph is derived and disposable, so a broken one must
+      // never fail the sweep: in `errors` it would turn the unit red on every tick and make
+      // upgrade-chrome.sh call a good Chrome upgrade broken. Its own field keeps it visible —
+      // last-run.json carries it and doctor.sh warns on it.
+      out.graphError = String(err?.message ?? err)
+      warn(`graph step failed, collection unaffected: ${out.graphError}`)
+    }
+
+    try {
+      // The Kleinanzeigen market: product groups, deal scores, price ratings, price-drop alerts.
+      // Derived and disposable exactly like the graph, and isolated the same way: a broken rules
+      // file or a plugin bug is `marketError`, never an after-sweep error.
+      const lib = await loadMarketLib(cfg)
+      const marketFile = cfg.marketFile ?? defaultMarketFile(cfg.graphFile)
+      const side = buildMarketSidecar({
+        items, lib,
+        rules: readJsonInput(cfg.marketRulesFile, 'marketRulesFile'),
+        anchors: readJsonInput(cfg.marketAnchorsFile, 'marketAnchorsFile'),
+        events: readPriceEvents(cfg.historyDir),
+        previous: readPreviousMarket(marketFile),
+        now: Date.now(), generation: generationOfJsonl(exp.text),
+        radiusKm: cfg.marketRadiusKm, locationId: cfg.marketLocationId,
+      })
+      writeMarket(marketFile, side)
+      out.market = { ...side.stats, rules: side.rules.source }
+      log(`market: ${side.stats.groups} groups over ${side.stats.watched} watched ads (${side.rules.source} rules), `
+        + `${side.stats.scored} scored, ${side.stats.accessories} accessories, ${side.stats.alerts} price-drop alert(s)`)
+    } catch (err) {
+      out.marketError = String(err?.message ?? err)
+      warn(`market step failed, collection unaffected: ${out.marketError}`)
+    }
+
+    try {
+      out.thumbs = await cacheThumbs(items, { dir: cfg.thumbsDir, limit: cfg.thumbsPerSweep, derive: await loadDerive(cfg) })
+      if (out.thumbs.fetched || out.thumbs.failed) {
+        log(`thumbs: ${out.thumbs.fetched} cached, ${out.thumbs.failed} failed, ${out.thumbs.pending} still to fetch`)
+      }
+    } catch (err) {
+      out.errors.push(`thumbs: ${err?.message ?? err}`)
+    }
+  } catch (err) {
+    out.errors.push(err?.message ?? String(err))
+  } finally {
+    await cdp.send('Target.closeTarget', { targetId }).catch(() => {})
+  }
+  for (const e of out.errors) warn(`FAIL after sweep: ${e}`)
+  return out
 }
 
 /** Pull the whole collection out as interchange JSONL. The point of the entire project. */
@@ -603,13 +893,19 @@ async function main(argv) {
 
     const failed = run.results.filter((r) => !r.ok)
     const human = failed.filter((r) => r.reason === 'needs-human')
+    const enrichFailed = (run.enrich ?? []).filter((r) => !r.ok && r.reason !== 'already-running')
+    for (const r of enrichFailed.filter((x) => x.reason === 'needs-permission')) {
+      human.push({ name: `enrich ${r.connectorId}`, detail: `host permission not granted for ${(r.origins ?? []).join(', ')}` })
+    }
     if (human.length) {
-      warn(`\n${human.length} target(s) need a human at the VNC session:`)
+      warn(`\n${human.length} item(s) need a human at the VNC session:`)
       for (const r of human) warn(`  ${r.name}: ${r.detail}`)
     }
+    const suspicious = run.history?.suspicious?.length ?? 0
     // Non-zero puts the unit in `failed`, which is what `OnFailure=` and `systemctl --failed`
     // key off. A sweep that silently logs and exits 0 is a sweep nobody notices stopped working.
-    return failed.length ? 1 : 0
+    // A suspicious capture counts: it is the earliest sign that a parser has drifted.
+    return failed.length || enrichFailed.length || suspicious || (run.errors?.length ?? 0) ? 1 : 0
   } finally {
     lock.release()
   }
