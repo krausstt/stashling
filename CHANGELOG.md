@@ -25,6 +25,7 @@ grouped by the branch that carries it.
   address list (Safari's "Copy Links"); `--enrich` (off by default) reads each page once for
   picture, description, price and whether a deal expired — never MakerWorld, idealo,
   Kleinanzeigen or YouTube. How it works: [docs/TABS.md](docs/TABS.md).
+- **The extension is version 0.2.0 and shows its version in the popup**, so two loaded copies can be told apart in `chrome://extensions` and at a glance.
 - **"Diese Seite merken" in the extension** — any web page, one click, kept as a link (list
   *Gespeichert*) with what the page says about itself: title, description, preview picture,
   site, date, a product's price — and an optional "Warum?". Read in your own browser at that

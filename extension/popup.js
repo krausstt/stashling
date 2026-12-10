@@ -122,6 +122,9 @@ async function refreshStats() {
   }
 }
 
+// Which build is loaded: two copies of the extension once looked identical in chrome://extensions.
+try { $('version').textContent = `v${browser.runtime.getManifest().version}` } catch { /* a test harness without it */ }
+
 async function init() {
   tab = await activeTab()
   // Any web page can be kept as a link, whether or not a connector knows its site.
