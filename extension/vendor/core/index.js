@@ -40,3 +40,12 @@ export {
 export {
   ACQUISITION_STRATEGIES, OUTCOME, validateConnector, defineConnector,
 } from './connector.js'
+
+export {
+  planMembershipSweep, judgeCompleteness, listedAt, unlistedAt,
+  DEFAULT_MAX_UNLIST_RATIO, MIN_ITEMS_FOR_RATIO_GUARD,
+} from './sweep.js'
+
+export {
+  CORE_FIELDS, isPresent, metricKeys, coverage, incomplete, coverageDelta, coverageDrops,
+} from './coverage.js'

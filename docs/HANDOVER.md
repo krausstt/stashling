@@ -53,7 +53,7 @@ the command that re-checks it. Run §2 before you trust §1.
 | Open PR | **[#2](https://github.com/krausstt/stashling/pull/2)** `edge-linux-provisioning` — CI green on both Node versions, **including the first-ever `shellcheck` run**; mergeable. **Waiting for the owner to merge** (an automated merge was refused as "merge without review", correctly) |
 | Stacked on it | branch **`collect-m720q`** — PR #2 plus 7 commits and a merge of `main`. **Local only, not pushed.** The Kleinanzeigen connector (parity-proven), the `detail-fetch` host, price history + thumbnails on the box, `apps/explorer`, and the M720q test-run setup. See §1b |
 | Stacked on that | branch **`second-brain`** — `collect-m720q` plus the openbrowsertabs connector, the knowledge graph and the vision/SDLC infrastructure. **Local only, not pushed.** See §1c |
-| Tests | **197** on `main`; **207** with PR #2; **317** on `collect-m720q`; **484** on `second-brain` |
+| Tests | **257** on `main` after PR #4; **829** with PR #5 (second-brain, merged with main) |
 | ADR-0007 | **accepted** by the owner, 2026-10-30 — phase 2 is done |
 | ADR-0008 | **proposed** — the knowledge graph is a derived layer; four open questions for the owner |
 | ADR-0009 | **proposed** — a new-price reference from the owner's own idealo Merkzettel; docs only, no code until the owner signs in and a counts-only probe has run; seven open questions ([research](./research/2026-11-idealo-price-reference.md)) |
@@ -204,7 +204,7 @@ git fetch origin && git status -sb          # ahead by N? anything staged?
 git log --oneline origin/main..main         # the unpushed commits
 gh pr list                                  # is PR #2 still open?
 npm run check                               # everything below in one go — what CI runs
-node --test                                 # expect 197 on main, 207 once PR #2 is merged
+node --test                                 # expect 257 once PR #4 is merged
 node scripts/sync-extension.mjs --check     # vendored copies match packages/
 node scripts/check-extension.mjs            # manifest, imports, permissions, facet coverage
 node scripts/fixtures.mjs                   # fixture checksums
@@ -244,17 +244,17 @@ not just the box. The things most likely to surface first: the Chrome sandbox un
 
 ### 3 · Phase 3: finish folding `actually-watch-later` in, then archive it
 
-Four items remain (WORKLOG has the reasoning for each):
+Four items were open; three are done in PR #4 (WORKLOG has the reasoning for each):
 
-- **Disappearance sweep, gated on scrape completeness.** Nothing in Stashling ever writes
-  `membership: 'unlisted'`. AWL has the writer and the rule that matters: an *incomplete*
-  scrape marks nothing as gone. Port the rule and its tests, not the code shape — AWL's
-  collection model is a flat map that cannot express per-list membership.
-- **Coverage in the popup after every scrape.** Stashling's coverage engine is better but
-  CLI-only, so the alarm never reaches the person scraping.
-- **Fixture rows that make the fallbacks decide.** 16 of 17 fallback selector candidates never
-  decide in either repo — the ordered selector table is an untested promise. AWL's row where
-  only `badge-shape[aria-label]` carries the duration is the template.
+- **Disappearance sweep, gated on scrape completeness — done in PR #4.** `core/src/sweep.js`
+  is now the only writer of `membership: 'unlisted'`: complete runs only, one source at a
+  time, an item must be missed by two consecutive complete runs, and a mass disappearance is
+  refused. Per-list membership stays an open decision (WORKLOG).
+- **Coverage in the popup after every scrape — done in PR #4.** Only a complete run becomes
+  the baseline a later run is compared with.
+- **Fixture rows that make the fallbacks decide — done in PR #4.** Every YouTube fallback now
+  decides at least once under test (`connectors/test/youtube-fallbacks.test.js`), and a guard
+  fails when a new fallback arrives without its case.
 - **Rows-only capture** (strip `<svg>`/`<style>` in-page, ship rows not the 12.7 MB document).
   **Blocked** on open decision 6 below.
 

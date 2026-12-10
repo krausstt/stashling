@@ -51,7 +51,9 @@ export function chromeCandidates(env = process.env, platform = process.platform)
 /** The profile Stashling signs in with, outside every repository and every synced folder. */
 export function defaultProfile(env = process.env, platform = process.platform) {
   if (env.STASHLING_PROFILE) return env.STASHLING_PROFILE
-  if (platform === 'win32' && env.LOCALAPPDATA) return path.join(env.LOCALAPPDATA, 'stashling', 'chrome-profile')
+  // The path rules of the platform asked about, not of the one running: CI on Linux checks the
+  // Windows answer too, and path.join there would write '/'.
+  if (platform === 'win32' && env.LOCALAPPDATA) return path.win32.join(env.LOCALAPPDATA, 'stashling', 'chrome-profile')
   const base = env.XDG_DATA_HOME || path.join(homedir(), platform === 'darwin' ? 'Library/Application Support' : '.local/share')
   return path.join(base, 'stashling', 'chrome-profile')
 }

@@ -20,18 +20,14 @@ concurrency:
 
 jobs:
   test:
-    # Pinned, not ubuntu-latest: the edge host runs Ubuntu 24.04, and the shell scripts below are
-    # checked by the bash and shellcheck of the same release. A runner image moving under us
-    # should be a commit, not a surprise.
+    # Pinned to the release the edge box runs, so hosts/ is linted where it executes.
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        # 20.6.0 is the floor the packages declare in "engines". Testing it is what stops that
-        # claim from quietly becoming false — even though Node 20 itself reached end of life on
-        # 2026-04-30; raising the floor is a decision, not a CI edit. 22, 24 and 26 are the
-        # maintained lines (26 became LTS on 2026-10-28).
-        node: ['20.x', '22.x', '24.x', '26.x']
+        # 24.x is the floor the packages declare in "engines". Testing it is what stops that
+        # claim from quietly becoming false; 26.x (Active LTS) is what the edge box runs.
+        node: ['24.x', '26.x']
     name: node ${{ matrix.node }}
     steps:
       - uses: actions/checkout@v7

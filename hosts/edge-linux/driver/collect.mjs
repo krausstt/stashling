@@ -461,7 +461,10 @@ async function sweepTarget(cdp, extId, target, cfg) {
       //    (120 s for YouTube) and then parses, normalises and stores several hundred rows.
       //    Keep this under the service worker's five-minute-per-request ceiling plus slack —
       //    beyond that Chrome kills the handler mid-run and the caller is told nothing.
-      const res = await sendMessage(cdp, page, 'collect', { tabId, url: target.url }, cfg.collectTimeoutMs)
+      // `minRows` goes INTO the run, not only into the check below: the extension's
+      // disappearance sweep must not mark anything gone on a capture the operator would call
+      // truncated, and by the time this driver sees the reply the sweep has already run.
+      const res = await sendMessage(cdp, page, 'collect', { tabId, url: target.url, minRows: target.minRows }, cfg.collectTimeoutMs)
       out.result = res && typeof res === 'object' ? { ...res, ids: undefined } : res
 
       if (!res || res.error) {

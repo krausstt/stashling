@@ -359,6 +359,48 @@ export async function upsertItems(incoming, opts = {}) {
 }
 
 /**
+ * Apply a membership sweep: set `membership` to `unlisted` on the given ids, and nothing else.
+ *
+ * Read, re-check and write happen in ONE readwrite transaction, issuing each put from the get's
+ * own success callback with no `await` in between. The plan was made from a snapshot taken
+ * before the run's upsert; anything that wrote in between (an interchange import editing the
+ * `user` zone, a saved-page import adding a second list) must win. So each record is re-read
+ * here, and is left alone when it:
+ *
+ *  - carries a membership NEWER than this sweep (a later sighting knows more),
+ *  - is already `unlisted` (its date is kept),
+ *  - is no longer only in `list` (rule 2, re-checked against current state),
+ *  - belongs to another source (rule 5).
+ *
+ * @param {string[]} ids    from core's `planMembershipSweep(...).unlist`
+ * @param {object} membership  core's `unlistedAt(now)`
+ * @param {{source?:string, list?:string}} [scope]  re-checked per record when given
+ * @returns {Promise<number>} how many items were written
+ */
+export async function markUnlisted(ids, membership, scope = {}) {
+  if (!ids?.length) return 0
+  const db = await openDb()
+  const tx = db.transaction(STORES.items, 'readwrite')
+  const os = tx.objectStore(STORES.items)
+  let written = 0
+  for (const id of ids) {
+    const req = os.get(id)
+    req.onsuccess = () => {
+      const item = req.result
+      if (!item) return
+      if ((Number(item.membership?.checkedAt) || 0) > membership.checkedAt) return
+      if (item.membership?.state === 'unlisted') return
+      if (scope.source && item.source !== scope.source) return
+      if (scope.list && !(Array.isArray(item.lists) && item.lists.length === 1 && item.lists[0] === scope.list)) return
+      os.put({ ...item, membership: { ...membership } })
+      written += 1
+    }
+  }
+  await txDone(tx)
+  return written
+}
+
+/**
  * Write already-merged items, splitting the raw blob out exactly as `upsertItems` does.
  *
  * The interchange import merges in core and then needs to persist the RESULT — it must not
@@ -521,6 +563,10 @@ export async function clearAll() {
   tx.objectStore(STORES.attrs).clear()
   tx.objectStore(STORES.raws).clear()
   await txDone(tx)
+  // Sweep suspects describe the collection that was just cleared. Kept, they would turn the
+  // first miss after a re-import into a mark.
+  const stale = (await getAll(STORES.meta)).filter((r) => String(r?.key).startsWith('sweep-pending:'))
+  if (stale.length) await putMany(STORES.meta, stale.map((r) => ({ key: r.key, value: [] })))
 }
 
 // ── run status (storage.local, not IndexedDB) ────────────────────────────────
@@ -564,6 +610,11 @@ export const INITIAL_STATUS = Object.freeze({
   merged: 0,
   rawsOmitted: 0,
   problems: [],
+  problemCount: 0,
+  settled: null,
+  stoppedBecause: null,
+  sweep: null,
+  coverage: null,
 })
 
 export async function readStatus() {

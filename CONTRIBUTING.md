@@ -12,18 +12,18 @@ runtime or development. If you found a wrong selector, the shortest path from no
 failing test is about ninety seconds. See [`docs/decisions/0006`](docs/decisions/0006-no-build-step-no-dependencies.md)
 for why, and when we would revisit it.
 
-Node 20.6.0 or newer.
+Node 24 or newer (the edge box runs 26).
 
 ## The full check
 
 ```bash
-node --test                              # 151 tests
+node --test                              # 257 tests
 node scripts/sync-extension.mjs --check  # vendored extension code matches packages/
 node scripts/check-extension.mjs         # manifest, imports, permissions
 node scripts/fixtures.mjs                # fixture checksums
 ```
 
-CI runs exactly these, on Node 20 and 22, with no install step.
+CI runs exactly these, on Node 24 and 26, with no install step.
 
 ## The layer rule
 

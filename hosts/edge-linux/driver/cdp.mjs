@@ -8,8 +8,8 @@
  *
  * ZERO DEPENDENCIES, like the rest of this repo (ADR-0006). Node has had a global `WebSocket`
  * without a flag since 22.4.0, which is the only reason this file can exist at all; `engines`
- * in the root package.json says >=20.6.0, so `requireWebSocket()` below fails loudly rather
- * than letting a Node 20 box discover this at 3 a.m. Ubuntu 24.04's own `nodejs` package is
+ * in the root package.json says >=24.0.0, but engines is advisory, so `requireWebSocket()`
+ * below still fails loudly rather than letting an old Node discover this at 3 a.m. Ubuntu 24.04's own `nodejs` package is
  * Node 18 and will NOT do.
  *
  * FOUR THINGS HERE ARE NOT STYLE CHOICES.
@@ -50,7 +50,7 @@ function requireWebSocket() {
   if (typeof globalThis.WebSocket !== 'function') {
     throw new Error(
       'this Node has no global WebSocket (needs Node >= 22.4). '
-      + `Running ${process.version}. Ubuntu's own nodejs package is Node 18 — install Node 22 instead.`,
+      + `Running ${process.version}. Ubuntu's own nodejs package is Node 18 — run hosts/edge-linux/bootstrap.sh, which installs the pinned Node.`,
     )
   }
   return globalThis.WebSocket

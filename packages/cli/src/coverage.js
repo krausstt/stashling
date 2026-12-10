@@ -22,114 +22,13 @@
  * render a link-less anchor. 96.7% on `byline.url` is the correct reading of a healthy page.
  */
 
-import { readPath, validateItem } from '../../core/src/index.js'
+import { validateItem } from '../../core/src/index.js'
 
-/** Reported for every collection, in this order, whether or not any item carries them. */
-export const CORE_FIELDS = Object.freeze([
-  'title',
-  'canonicalUrl',
-  'summary',
-  'byline.name',
-  'byline.handle',
-  'byline.url',
-  'thumb.url',
-  'lists',
-  'order',
-  'tags',
-  'categories',
-  'times.publishedAt',
-  'times.firstSeenAt',
-  'liveness.state',
-  'membership.state',
-  'ext',
-  'raw',
-])
-
-const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
-
-/** See the header: 0 and false count as present. Emptiness does not. */
-export function isPresent(value) {
-  if (value === undefined || value === null) return false
-  if (typeof value === 'string') return value !== ''
-  if (Array.isArray(value)) return value.length > 0
-  if (isPlainObject(value)) return Object.keys(value).length > 0
-  return true
-}
-
-/**
- * Every `metrics.*` key any item carries.
- * Discovered rather than declared, because the whole point is to notice the run where
- * `metrics.views` stops arriving — a hard-coded list can only report on fields someone
- * remembered to add.
- */
-export function metricKeys(items) {
-  const keys = new Set()
-  for (const item of items ?? []) {
-    if (isPlainObject(item?.metrics)) for (const k of Object.keys(item.metrics)) keys.add(`metrics.${k}`)
-  }
-  return [...keys].sort()
-}
-
-/**
- * @param {Array<object>} items
- * @param {object} [opts]
- * @param {string[]} [opts.fields] override the field list entirely
- * @returns {{total:number, rows:Array<{field:string, present:number, missing:number, percent:number|null}>}}
- *          `percent` is null for an empty collection — 0% would claim a measurement nobody made.
- */
-export function coverage(items, opts = {}) {
-  const list = items ?? []
-  const fields = opts.fields ?? [...CORE_FIELDS, ...metricKeys(list)]
-  const rows = fields.map((field) => {
-    let present = 0
-    for (const item of list) if (isPresent(readPath(item, field))) present += 1
-    return {
-      field,
-      present,
-      missing: list.length - present,
-      percent: list.length ? (present / list.length) * 100 : null,
-    }
-  })
-  return { total: list.length, rows }
-}
-
-/**
- * Fields that are not at 100%, worst first — the line you actually read in CI.
- * Sorted by percentage rather than by field order, because the interesting field is the one
- * that moved, and you should not have to scan a 25-row table to find it.
- */
-export function incomplete(cov) {
-  return cov.rows
-    .filter((r) => r.percent !== null && r.percent < 100)
-    .sort((a, b) => a.percent - b.percent || a.field.localeCompare(b.field))
-}
-
-/**
- * Coverage of `candidate` against `baseline`, aligned on the union of their fields.
- * `delta` is in percentage POINTS. A field the baseline never had reports `baseline: null`
- * rather than 0, so a newly added metric does not read as a +100 point improvement.
- */
-export function coverageDelta(baselineItems, candidateItems) {
-  const fields = [...new Set([
-    ...CORE_FIELDS,
-    ...metricKeys(baselineItems),
-    ...metricKeys(candidateItems),
-  ])]
-  const base = new Map(coverage(baselineItems, { fields }).rows.map((r) => [r.field, r]))
-  const cand = coverage(candidateItems, { fields })
-  return {
-    total: cand.total,
-    baselineTotal: (baselineItems ?? []).length,
-    rows: cand.rows.map((r) => {
-      const b = base.get(r.field)
-      return {
-        ...r,
-        baselinePercent: b?.percent ?? null,
-        delta: b?.percent == null || r.percent == null ? null : r.percent - b.percent,
-      }
-    }),
-  }
-}
+// The coverage engine moved to core so the extension popup can use it; re-exported here so
+// the CLI commands and their tests are unchanged.
+export {
+  CORE_FIELDS, isPresent, metricKeys, coverage, incomplete, coverageDelta,
+} from '../../core/src/index.js'
 
 /**
  * Structural validation across a collection, plus the one check `validateItem` cannot make

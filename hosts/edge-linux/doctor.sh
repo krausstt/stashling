@@ -83,6 +83,13 @@ if command -v node >/dev/null && node -e 'const[a,b]=process.versions.node.split
   node -e 'process.exit(typeof WebSocket==="function"?0:1)' \
     && _ok "node $(node -p 'process.versions.node') with a built-in WebSocket" \
     || _no "node has no global WebSocket" "the driver cannot speak CDP without it"
+  # The pin in bootstrap.sh is the version this checkout expects. Behind it means a Node
+  # release (often a security one) was pinned but never installed on this box.
+  pin="$(sed -n 's/^NODE_VERSION="\${NODE_VERSION:-\([0-9.]*\)}"$/\1/p' "$(dirname "${BASH_SOURCE[0]}")/bootstrap.sh" 2>/dev/null)"
+  have="$(node -p 'process.versions.node')"
+  if [[ -n "$pin" && "$have" != "$pin" && "$(printf '%s\n%s\n' "$have" "$pin" | sort -V | tail -n1)" == "$pin" ]]; then
+    _wa "node $have is behind the pin $pin in bootstrap.sh" "re-run: sudo ./hosts/edge-linux/bootstrap.sh"
+  fi
 else
   _no "node is missing or older than 22.4" "Ubuntu's own nodejs package is Node 18 and will not do"
 fi

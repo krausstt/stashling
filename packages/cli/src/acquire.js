@@ -95,7 +95,11 @@ export async function runConnector(connector, html, ctx = {}) {
       }
       const { partial, writer } = forHost(connector, raw, normalized)
       if (writer === 'import') carriesIntent = true
-      items.push(finish(createItem(partial), connector, raw, { ...ctx, index }))
+      // Every CLI input is a saved file, and a saved file is not an observation made now: the
+      // connector's `membership: listed` stamp would carry the import time and, through the
+      // merge's newest-checkedAt rule, re-list items a live sweep had marked unlisted. Same
+      // rule as the extension's saved-page import.
+      items.push(finish(createItem({ ...partial, membership: undefined }), connector, raw, { ...ctx, index }))
     } catch (err) {
       problems.push({ index, message: `${err.name}: ${err.message}` })
     }

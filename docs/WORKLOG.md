@@ -128,9 +128,9 @@ What AWL has that Stashling does not, and should take:
 |---|---|---|
 | depth-counting chunker | Stashling's split-based one gave the **last chunk the rest of the document** | **done**, `b0639a3` |
 | digit-anchored number parse | `'.'` parsed to a finite **0** and landed in `metrics.views` | **done**, `b0639a3` |
-| disappearance sweep gated on scrape completeness | nothing in Stashling ever writes `membership: 'unlisted'` | phase 3 |
+| disappearance sweep gated on scrape completeness | nothing in Stashling ever wrote `membership: 'unlisted'` | **done**, PR #4: complete runs only, per source, two consecutive misses, mass guard |
 | rows-only capture, `<svg>`/`<style>` stripped in-page | Stashling ships the whole 12.7 MB document across the boundary | phase 3, blocked on the §7 ruling |
-| coverage reported in the popup after every scrape | Stashling's better coverage engine is CLI-only, so the alarm never reaches the person scraping | phase 3 |
+| coverage reported in the popup after every scrape | Stashling's better coverage engine was CLI-only, so the alarm never reached the person scraping | **done**, PR #4 |
 | fixture row where only `badge-shape[aria-label]` carries the duration | **16 of 17 fallback candidates never decide in either repo** — the ordered table is an untested promise | phase 3 |
 
 ### Kleinanzeigen exercises three things nothing else does
@@ -233,6 +233,10 @@ These block phase 4 and interact, so they should be decided together in one cont
 10. **Mini PC rollout** — [ROLLOUT-MINIPC.md](./ROLLOUT-MINIPC.md), 2026-11-04: four stages per source (supervised VNC → scheduled, watched → unsupervised with a push → self-healing), never headless. The 2026-11-04 evidence splits sources: YouTube and the Merkliste read fine through a CDP-driven Chrome (laptop `stashling collect`, not yet the box), MakerWorld was challenged under CDP. Eight owner decisions (D1–D8): disk unlock, MakerWorld option (a) no-port Chrome + `chrome.alarms` + a downloads channel back / (b) owner click on the laptop synced via a box inbox / (c) makerworld-suite export — proposal (b) with (c) as bridge; notification channel (ntfy proposed); phone VNC; stage thresholds; where a coding agent may run; which branch the box follows; the backoff ladder. To build, in order: per-source `health.json` with a coverage alarm and an in-page challenge check, pause-and-notify with backoff, the inbox, extension reload after an update.
 11. **Fire TV: getting builds onto the stick, and the launcher's adverts** — deferred by the owner on 2026-12-05. (a) Delivery: wireless debugging (`adb connect` + `adb install -r`) is the owner's route for now; an Obtainium-from-GitHub-Releases path needs a release workflow and a signing key the owner stores as a GitHub secret; a self-hosted runner on the box was advised against for a public repo. (b) Amazon's home screen autoplays adverts at boot; not researched. Nothing built for either.
 12. **The squashed PR** — 2026-12-05 the owner chose to push `collect-m720q` + `second-brain` as one squashed commit (branch `second-brain-squash`) so that intermediate commits carrying near-copies of real data stay local. Local `second-brain` keeps the full history and is never pushed; HANDOVER §0.
+9. **Per-list membership.** `membership` is one state per item, `lists` can hold several. The
+   sweep (`core/src/sweep.js`) therefore only marks an item whose ONLY list is the swept one
+   and holds the rest. Leaving Watch Later while staying in Liked cannot be recorded today.
+   Per-list membership would be a contract change (VERSIONS.md).
 
 ### What the M720q work found about these — evidence, not decisions
 

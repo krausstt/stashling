@@ -43,7 +43,7 @@ of the code is this:
   observed dying.
 - No published packages and no store listing. Load it unpacked or run it from source. (CI does
   run now — `node --test`, the sync/manifest/fixture checks and a CLI round-trip smoke test, on
-  Node 20.x and 22.x, installing nothing.)
+  Node 24.x and 26.x, installing nothing.)
 
 ---
 

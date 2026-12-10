@@ -49,10 +49,13 @@ DISPLAY_NUM="${DISPLAY_NUM:-1}"          # VNC listens on 5900 + this
 GEOMETRY="${GEOMETRY:-1920x2400}"
 DEVTOOLS_PORT="${DEVTOOLS_PORT:-9222}"
 EXPLORER_PORT="${EXPLORER_PORT:-8740}"   # the explorer, on 127.0.0.1 only
-# Needs >= 22.4 for the built-in WebSocket. Pinned, and checksum-verified below, so bump it on
-# purpose: this box holds live session cookies, so a Node security release is worth taking.
-# 22.23.4 is the security release of 2026-10-20; check https://nodejs.org/en/blog/vulnerability.
-NODE_VERSION="${NODE_VERSION:-22.23.4}"
+# The driver needs >= 22.4 for the built-in WebSocket; the repo tests 24.x and 26.x. Pinned, and
+# checksum-verified below, so bump it on purpose: this box holds live session cookies, so a Node
+# security release is worth taking. Bumping the pin and re-running this script upgrades the box
+# (section 3); the previous /opt/node-<version> stays on disk for a rollback (GUIDE.md section 6).
+# 26.14.0 is the Active LTS release of 2026-11-30 (supported to 2029-04-30); check
+# https://nodejs.org/en/blog/vulnerability for anything newer.
+NODE_VERSION="${NODE_VERSION:-26.14.0}"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
@@ -169,13 +172,20 @@ say "node"
 # with its published checksum rather than by piping a third-party script into a root shell --
 # on a machine that is about to hold every session cookie you own, `curl | sudo bash` is not a
 # trade worth making.
+#
+# The pin decides, not a floor. This used to skip the install whenever any Node >= 22.4 was
+# present, so bumping NODE_VERSION and re-running did nothing and the box could never take a
+# Node security release. Now: install when Node is missing or older than the pin; never
+# downgrade a newer Node someone installed on purpose, but say so.
 need_node=1
 if command -v node >/dev/null; then
   have="$(node -p 'process.versions.node')"
-  if node -e 'const [a,b]=process.versions.node.split(".").map(Number); process.exit(a>22||(a===22&&b>=4)?0:1)'; then
-    need_node=0; ok "node $have already present"
+  if [[ "$have" == "$NODE_VERSION" ]]; then
+    need_node=0; ok "node $have already present (matches the pin)"
+  elif [[ "$(printf '%s\n%s\n' "$have" "$NODE_VERSION" | sort -V | tail -n1)" == "$have" ]]; then
+    need_node=0; note "node $have is newer than the pin $NODE_VERSION -- left alone, not downgraded"
   else
-    note "node $have is too old (need >= 22.4 for the built-in WebSocket)"
+    note "node $have is older than the pin $NODE_VERSION -- upgrading"
   fi
 fi
 
